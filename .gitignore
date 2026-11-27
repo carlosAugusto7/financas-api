@@ -1,0 +1,10 @@
+target/
+.vscode/
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.factorypath
+.env
+*.log
