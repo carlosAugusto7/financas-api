@@ -1,6 +1,6 @@
 # Assistente Financeiro Inteligente
 
-> **Status do projeto:** 🚧 Em desenvolvimento
+> **Status do projeto:** Fases 1 a 3 implementadas; integrações externas e operação em nuvem permanecem no roadmap.
 
 Sistema pessoal de gestão e análise financeira com inteligência artificial, desenvolvido para centralizar informações financeiras, analisar padrões de consumo e auxiliar na tomada de decisões relacionadas ao dinheiro.
 
@@ -16,20 +16,23 @@ Desenvolver um assistente financeiro pessoal que utilize inteligência artificia
 
 A proposta é ir além de um simples controle de gastos: o sistema deverá compreender o histórico financeiro, identificar padrões e auxiliar no planejamento do patrimônio.
 
-### Funcionalidades planejadas
+### Funcionalidades implementadas
 
-- [ ] Centralização de informações financeiras.
-- [ ] Integração bancária por meio do Open Finance.
-- [ ] Importação e organização de transações.
-- [ ] Classificação de receitas e despesas.
-- [ ] Análise de padrões de consumo.
-- [ ] Identificação de gastos recorrentes e possíveis desperdícios.
-- [ ] Identificação de possíveis compras impulsivas.
-- [ ] Recomendações personalizadas para redução de despesas.
-- [ ] Planejamento de economia e investimentos.
-- [ ] Acompanhamento de metas financeiras.
-- [ ] Histórico de análises e recomendações.
-- [ ] Assistente conversacional com inteligência artificial.
+- Autenticação por sessão com Spring Security e autorização por perfil (`ADMIN` / `USER`).
+- Isolamento de dados por titular; registros compartilhados são visíveis no orçamento familiar.
+- Contas correntes, cartões de crédito e carteira, com saldo e limite.
+- Receitas e despesas com status, vencimento, parcelas e classificação assistida por IA.
+- Resumo analítico por escopo: consolidado, individual ou compartilhado.
+- Simulador determinístico de financiamento pela Tabela Price, entrada de 20% e compra adiada; a IA fornece apenas parecer consultivo.
+- IA multi-provedor (Gemini/Groq) com motor local de fallback.
+- Dashboard responsivo com gráficos, contas, extrato, alertas, metas e chat.
+- H2 no perfil `dev`; PostgreSQL preparado no perfil `prod`.
+
+### Roadmap
+
+- Integração bancária Open Finance real e importação autorizada de dados.
+- Autenticação multifator (MFA).
+- Deploy em nuvem, observabilidade e operação de produção.
 
 ---
 
@@ -108,20 +111,16 @@ Os cálculos e validações financeiras serão realizados pela aplicação, evit
 
 Como o sistema poderá processar informações financeiras pessoais, segurança será um dos principais requisitos do projeto.
 
-### Medidas previstas
+### Medidas implementadas e planejadas
 
-- [ ] Autenticação segura.
+- [x] Autenticação por sessão com Spring Security.
+- [x] Autorização ADMIN/USER verificada no backend.
+- [x] Isolamento de dados por titular e compartilhamento explícito.
+- [x] Contexto da IA montado pelo backend a partir dos dados autorizados.
 - [ ] Autenticação multifator (MFA).
-- [ ] Controle de acesso baseado em permissões.
-- [ ] Criptografia de informações sensíveis.
-- [ ] Proteção de credenciais e tokens bancários.
+- [ ] Criptografia de informações sensíveis em repouso.
 - [ ] Banco de dados sem exposição pública.
-- [ ] Controle de sessões e dispositivos.
-- [ ] Registro de eventos e auditoria.
-- [ ] Backups criptografados.
-- [ ] Proteção contra ataques comuns a aplicações web.
-- [ ] Monitoramento de eventos suspeitos.
-- [ ] Testes de segurança antes da utilização com dados bancários reais.
+- [ ] Backups criptografados e auditoria de segurança.
 
 **Princípio de segurança:** nenhum sistema pode ser considerado inviolável. O projeto deverá adotar camadas de proteção para reduzir riscos, limitar danos e permitir recuperação em caso de incidentes.
 
@@ -200,33 +199,27 @@ A estrutura definitiva será estabelecida durante a implementação.
 
 O perfil `dev` usa H2 e é ativado por padrão. Para usar PostgreSQL, ative o perfil `prod` (`SPRING_PROFILES_ACTIVE=prod`) e configure `DB_URL`, `DB_USER` e `DB_PASS` no ambiente.
 
+### API financeira
+
+- `GET /api/contas?escopo=CONSOLIDADO|INDIVIDUAL|COMPARTILHADO`
+- `GET /api/transacoes?escopo=...` e `POST /api/transacoes`
+- `GET /api/dashboard/resumo?escopo=...`
+- `POST /api/simulador`
+- `POST /api/chat`
+
+O saldo da conta é ajustado quando uma movimentação vinculada é criada como `PAGO`; movimentações pendentes ou atrasadas não alteram o saldo. No simulador, `taxaJurosMensal` é informada em porcentagem (por exemplo, `2.5` significa 2,5% ao mês), o segundo cenário usa entrada de 20% do valor total, e a compra adiada não presume rendimento da poupança.
+
 ---
 
 ## 🗺️ Roadmap
 
-O desenvolvimento será realizado gradualmente, priorizando a estrutura e a segurança antes da utilização de dados financeiros reais.
-
-- [ ] **Fase 1 — Estrutura inicial:** organização do projeto, arquitetura e modelagem do banco de dados.
-- [ ] **Fase 2 — Autenticação:** implementação de usuários, permissões e segurança.
-- [ ] **Fase 3 — Banco de dados:** implementação das entidades e relacionamentos.
-- [ ] **Fase 4 — Infraestrutura:** preparação do ambiente de hospedagem.
-- [ ] **Fase 5 — Controle de acesso:** implementação dos diferentes níveis de usuários.
-- [ ] **Fase 6 — Open Finance:** integração com provedor autorizado.
-- [ ] **Fase 7 — Dados financeiros:** importação, organização e processamento do histórico.
-- [ ] **Fase 8 — Inteligência artificial:** integração com Gemini API e memória persistente.
-- [ ] **Fase 9 — Análise comportamental:** identificação de padrões e oportunidades de economia.
-- [ ] **Fase 10 — Planejamento financeiro:** metas, projeções e acompanhamento patrimonial.
-- [ ] **Fase 11 — Auditoria e testes:** validação funcional, testes de segurança e recuperação.
+As Fases 1 a 3 (estrutura, autenticação, isolamento e modelagem financeira) estão implementadas. Os próximos marcos são a integração Open Finance real, MFA e preparação para deploy em nuvem.
 
 ---
 
 ## 📌 Situação atual
 
-O projeto encontra-se em fase de desenvolvimento e estruturação.
-
-As tecnologias, funcionalidades e arquitetura descritas neste README representam o direcionamento atual do projeto. Recursos poderão ser adicionados, modificados ou removidos durante a implementação.
-
-Ainda não deve ser considerado um sistema financeiro pronto para produção.
+O projeto oferece um dashboard analítico e simulação financeira sobre dados inseridos no sistema. As contas e transações não são sincronizadas com instituições financeiras; a integração Open Finance e os controles de produção ainda precisam ser implementados antes de uso com dados bancários reais.
 
 ---
 

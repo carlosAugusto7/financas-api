@@ -1,5 +1,6 @@
 package com.financas.sistema.controller;
 
+import com.financas.sistema.domain.enums.EscopoDados;
 import com.financas.sistema.domain.model.Transacao;
 import com.financas.sistema.dto.RespostaIaDTO;
 import com.financas.sistema.dto.TransacaoRequestDTO;
@@ -23,23 +24,22 @@ public class TransacaoController {
     @PostMapping
     public ResponseEntity<Transacao> criarTransacao(
             @RequestBody TransacaoRequestDTO dto, Authentication authentication) {
-        Transacao novaTransacao = transacaoService.registrarNovaTransacao(
-                dto.descricao(),
-                dto.valor(),
-                dto.bancoOrigem(),
-                authentication.getName()
-        );
+        Transacao novaTransacao = transacaoService.registrarNovaTransacao(dto, authentication.getName());
         return ResponseEntity.ok(novaTransacao);
     }
 
     @GetMapping
-    public ResponseEntity<List<Transacao>> listarTodas(Authentication authentication) {
-        return ResponseEntity.ok(transacaoService.listarTodas(authentication.getName()));
+    public ResponseEntity<List<Transacao>> listarTodas(
+            Authentication authentication,
+            @RequestParam(defaultValue = "CONSOLIDADO") EscopoDados escopo) {
+        return ResponseEntity.ok(transacaoService.listarTodas(authentication.getName(), escopo));
     }
 
     @GetMapping("/pendentes")
-    public ResponseEntity<List<Transacao>> listarPendentes(Authentication authentication) {
-        return ResponseEntity.ok(transacaoService.listarPendentes(authentication.getName()));
+    public ResponseEntity<List<Transacao>> listarPendentes(
+            Authentication authentication,
+            @RequestParam(defaultValue = "CONSOLIDADO") EscopoDados escopo) {
+        return ResponseEntity.ok(transacaoService.listarPendentes(authentication.getName(), escopo));
     }
 
     @PostMapping("/{id}/responder")

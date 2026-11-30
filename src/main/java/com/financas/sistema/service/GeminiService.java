@@ -2,7 +2,9 @@ package com.financas.sistema.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.financas.sistema.domain.enums.StatusTransacao;
 import com.financas.sistema.domain.enums.TipoClassificacao;
+import com.financas.sistema.domain.enums.TipoTransacao;
 import com.financas.sistema.domain.model.PerfilFinanceiro;
 import com.financas.sistema.domain.model.Transacao;
 import com.financas.sistema.service.ai.AiProvider;
@@ -15,6 +17,7 @@ import org.springframework.web.client.RestClient;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.Normalizer;
+import java.time.YearMonth;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -114,6 +117,27 @@ public class GeminiService implements AiProvider {
         }
 
         throw new RuntimeException("Provedores em nuvem indisponíveis.");
+    }
+
+    public String gerarParecerSimulacao(String resumoSanitizado, boolean metaComprometida) {
+        String prompt = """
+                Você é um consultor financeiro. Os cálculos abaixo foram feitos deterministicamente no backend.
+                Não refaça nem altere números. Compare os cenários, destaque o efeito sobre a meta mensal
+                e dê uma recomendação consultiva breve, sem inventar dados não informados.
+
+                Resumo anonimizado:
+                %s
+                """.formatted(resumoSanitizado);
+        try {
+            return chamarIaComFailover(prompt);
+        } catch (RuntimeException e) {
+            if (metaComprometida) {
+                return "Parecer local: a parcela ultrapassa a margem disponível depois dos gastos fixos "
+                        + "e da meta de economia. Prefira a compra adiada ou aumente a entrada.";
+            }
+            return "Parecer local: a parcela cabe na margem mensal estimada. Compare a economia de juros "
+                    + "com o prazo de poupança e preserve a meta mensal antes de assumir o financiamento.";
+        }
     }
 
     @Override
@@ -314,11 +338,25 @@ public class GeminiService implements AiProvider {
     @Override
     public String conversarSobreFinancas(
             String mensagemUsuario, List<Transacao> transacoes, PerfilFinanceiro perfil) {
-        BigDecimal totalGeral = transacoes.stream().map(Transacao::getValor).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal totalNecessario = transacoes.stream()
+        YearMonth mesAtual = YearMonth.now();
+        List<Transacao> transacoesDoMes = transacoes.stream()
+                .filter(t -> t.getDataTransacao() != null
+                        && YearMonth.from(t.getDataTransacao()).equals(mesAtual))
+                .toList();
+        List<Transacao> despesasPagas = transacoesDoMes.stream()
+                .filter(t -> t.getTipo() == null || t.getTipo() == TipoTransacao.DESPESA)
+                .filter(t -> t.getStatus() == null || t.getStatus() == StatusTransacao.PAGO)
+                .toList();
+        BigDecimal totalGeral = despesasPagas.stream()
+                .map(Transacao::getValor).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalReceitas = transacoesDoMes.stream()
+                .filter(t -> t.getTipo() == TipoTransacao.RECEITA)
+                .filter(t -> t.getStatus() == null || t.getStatus() == StatusTransacao.PAGO)
+                .map(Transacao::getValor).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalNecessario = despesasPagas.stream()
                 .filter(t -> t.getClassificacao() == TipoClassificacao.NECESSARIO)
                 .map(Transacao::getValor).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal totalVontade = transacoes.stream()
+        BigDecimal totalVontade = despesasPagas.stream()
                 .filter(t -> t.getClassificacao() == TipoClassificacao.VONTADE_PROPRIA)
                 .map(Transacao::getValor).reduce(BigDecimal.ZERO, BigDecimal::add);
 
@@ -333,6 +371,7 @@ public class GeminiService implements AiProvider {
                 - Renda Mensal Líquida: R$ %.2f
                 - Gastos Fixos Previstos: R$ %.2f
                 - Meta de Economia Mensal: R$ %.2f
+                - Receitas Registradas no Mês: R$ %.2f
                 - Teto Ideal de Gastos no Mês (Renda - Meta Economia): R$ %.2f
                 - Total Já Gasto no Mês: R$ %.2f
                 - Total Já Classificado como Vontade Própria: R$ %.2f
@@ -341,15 +380,17 @@ public class GeminiService implements AiProvider {
                 - Meta Principal: %s (Guardado: R$ %.2f de R$ %.2f)
 
                 """, perfil.getRendaMensalLiquida(), perfil.getGastosFixosPrevistos(),
-                    perfil.getMetaEconomiaMensal(), tetoGastos, totalGeral, totalVontade, saldoDisponivel,
+                    perfil.getMetaEconomiaMensal(), totalReceitas, tetoGastos, totalGeral, totalVontade, saldoDisponivel,
                     margemParaMeta, perfil.getNomeMetaPrincipal(), perfil.getValorAtualGuardado(), perfil.getValorAlvoMeta()));
         }
 
         contexto.append("TRANSAÇÕES DO MÊS:\n");
-        for (Transacao t : transacoes) {
+        for (Transacao t : transacoesDoMes) {
             String quem = t.getRespondidoPor() != null ? t.getRespondidoPor().getNome() : "Não classificado";
-            contexto.append(String.format("- %s | R$ %.2f | Categoria: %s | Banco: %s | Tipo: %s | Por: %s\n",
-                    t.getDescricao(), t.getValor(), t.getCategoria(), t.getBancoOrigem(), t.getClassificacao(), quem));
+            contexto.append(String.format(
+                    "- %s | R$ %.2f | Categoria: %s | Banco: %s | Operação: %s | Status: %s | Classificação: %s | Por: %s\n",
+                    t.getDescricao(), t.getValor(), t.getCategoria(), t.getBancoOrigem(),
+                    t.getTipo(), t.getStatus(), t.getClassificacao(), quem));
         }
 
         String prompt = String.format("""
@@ -370,8 +411,9 @@ public class GeminiService implements AiProvider {
 
         try {
             return chamarIaComFailover(prompt);
-        } catch (Exception e) {
-            return responderPeloMotorLocal(mensagemUsuario, perfil, transacoes, totalGeral, totalNecessario, totalVontade);
+        } catch (RuntimeException e) {
+            return responderPeloMotorLocal(
+                    mensagemUsuario, perfil, despesasPagas, totalGeral, totalNecessario, totalVontade);
         }
     }
 }

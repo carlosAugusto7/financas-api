@@ -3,627 +3,671 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Personal Financial AI — Carlos & Cecília</title>
+    <title>Finanças — Painel</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Inter', sans-serif; background-color: #0b0f19; color: #f1f5f9; }
-        .card { background-color: #111827; border: 1px solid #1f2937; border-radius: 1rem; }
+        :root { color-scheme: dark; }
+        body { font-family: 'DM Sans', sans-serif; background: #080d18; color: #e5eaf2; }
+        h1, h2, h3, .brand { font-family: 'Manrope', sans-serif; }
+        .surface { background: #101827; border: 1px solid #202c3d; border-radius: 18px; }
+        .surface-soft { background: #0c1421; border: 1px solid #1d2a3a; border-radius: 14px; }
+        .nav-item { color: #8e9bb0; transition: .18s ease; }
+        .nav-item:hover, .nav-item.active { background: #152438; color: #f0fdf4; }
+        .nav-item.active { box-shadow: inset 3px 0 #34d399; }
+        .field { width: 100%; background: #0b1320; border: 1px solid #29364a; border-radius: 10px; padding: 10px 12px; color: #f8fafc; outline: none; }
+        .field:focus { border-color: #34d399; box-shadow: 0 0 0 2px rgb(52 211 153 / 12%); }
+        .field-label { display: block; color: #95a3b8; font-size: 12px; margin-bottom: 6px; }
         .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
-        .scrollbar-thin::-webkit-scrollbar-thumb { background: #374151; border-radius: 9999px; }
+        .scrollbar-thin::-webkit-scrollbar-thumb { background: #324257; border-radius: 999px; }
+        @media (max-width: 1023px) {
+            #sidebar { transform: translateX(-100%); transition: transform .2s ease; }
+            #sidebar.open { transform: translateX(0); }
+            #mobileOverlay.show { display: block; }
+        }
     </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen">
+    <div id="toast" class="fixed top-4 right-4 z-[80] hidden max-w-sm rounded-xl border border-emerald-500/30 bg-[#10231f] px-4 py-3 text-sm text-emerald-100 shadow-xl" role="status" aria-live="polite"></div>
+    <div id="mobileOverlay" onclick="toggleSidebar(false)" class="fixed inset-0 z-30 hidden bg-black/60 lg:hidden"></div>
 
-    <!-- Top Navbar Responsiva -->
-    <header class="border-b border-gray-800 bg-[#0f1523]/90 backdrop-blur sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-bold text-lg">
-                    $
-                </div>
-                <div>
-                    <h1 class="text-lg font-bold text-white tracking-tight">Personal Financial AI</h1>
-                    <p class="text-xs text-gray-400">Gestão Inteligente • Open Finance & Gemini</p>
-                </div>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2.5">
-                <div class="flex items-center gap-2 bg-gray-900 border border-gray-700 rounded-lg px-3 py-1.5">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                    <span id="badgeUsuarioLogado" class="text-xs font-semibold text-gray-200">Carregando...</span>
-                </div>
-
-                <button id="btnConfigPerfil" onclick="abrirModalPerfil()" class="hidden bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-200 text-sm font-medium px-3.5 py-2 rounded-lg transition">
-                    ⚙️ Renda & Metas
-                </button>
-
-                <button id="btnSimularCompra" onclick="abrirModalCompra()" class="hidden bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium px-4 py-2 rounded-lg transition shadow-lg shadow-emerald-900/20">
-                    + Simular Compra Banco
-                </button>
-
-                <form action="/logout" method="POST" class="inline">
-                    <button type="submit" class="bg-red-950/50 hover:bg-red-900/60 border border-red-500/30 text-red-300 text-xs font-medium px-3 py-2 rounded-lg transition">
-                        Sair
-                    </button>
-                </form>
-            </div>
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-800 bg-[#0b121e] px-4 py-5">
+        <a href="#" onclick="showSection('dashboard'); return false" class="brand mb-8 flex items-center gap-3 px-2">
+            <span class="grid h-10 w-10 place-items-center rounded-xl bg-emerald-400 text-lg font-extrabold text-slate-950">F</span>
+            <span><strong class="block text-base text-white">Finanças</strong><small class="text-[11px] text-slate-500">PAINEL FAMILIAR</small></span>
+        </a>
+        <p class="mb-2 px-3 text-[10px] font-bold uppercase tracking-[.18em] text-slate-600">Visão geral</p>
+        <nav class="space-y-1">
+            <button data-section="dashboard" onclick="showSection('dashboard')" class="nav-item active flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium"><span>▦</span> Dashboard</button>
+            <button data-section="accounts" onclick="showSection('accounts')" class="nav-item flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium"><span>▣</span> Contas & Cartões</button>
+            <button data-section="transactions" onclick="showSection('transactions')" class="nav-item flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium"><span>↕</span> Receitas & Despesas</button>
+            <button data-section="simulator" onclick="showSection('simulator')" class="nav-item flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium"><span>◷</span> Simulador de Compras</button>
+            <button data-section="budget" onclick="showSection('budget')" class="nav-item flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium"><span>◎</span> Metas & Orçamento</button>
+        </nav>
+        <div class="mt-auto rounded-2xl border border-emerald-900/60 bg-emerald-950/20 p-4">
+            <div class="mb-2 flex items-center gap-2 text-xs font-semibold text-emerald-300"><span class="h-2 w-2 rounded-full bg-emerald-400"></span> Dados protegidos</div>
+            <p class="text-[11px] leading-relaxed text-slate-500">Seu painel mostra somente dados próprios e registros explicitamente compartilhados.</p>
         </div>
-    </header>
+    </aside>
 
-    <!-- Conteúdo Principal -->
-    <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6 flex-1">
-
-        <!-- Aviso de Permissão Cecília -->
-        <div id="bannerCecilia" class="hidden bg-indigo-950/50 border border-indigo-500/30 rounded-xl px-4 py-3 text-xs sm:text-sm text-indigo-200">
-            👀 <strong>Modo Visualização & Interação (Cecília):</strong> Você pode consultar todos os relatórios, metas, responder perguntas da IA e usar o chat. Configurações financeiras e bancárias ficam restritas ao Carlos (ADMIN).
-        </div>
-
-        <!-- Linha 1: Planejamento Mensal & Progresso da Meta -->
-        <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div class="card p-5 flex flex-col justify-between space-y-3">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-medium text-gray-400 uppercase tracking-wider">Orçamento & Saldo Livre no Mês</p>
-                        <p id="kpiSaldoLivre" class="text-2xl font-bold text-white mt-1">R$ 0,00</p>
-                    </div>
-                    <div class="text-right">
-                        <p class="text-xs text-gray-400">Renda Líquida</p>
-                        <p id="kpiRendaLiquida" class="text-sm font-semibold text-emerald-400">R$ 0,00</p>
-                    </div>
+    <div class="min-h-screen lg:pl-64">
+        <header class="sticky top-0 z-20 border-b border-slate-800/90 bg-[#080d18]/90 backdrop-blur-xl">
+            <div class="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-7">
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleSidebar(true)" class="rounded-lg border border-slate-700 px-3 py-2 text-slate-300 lg:hidden" aria-label="Abrir menu">☰</button>
+                    <div><p class="text-[10px] font-semibold uppercase tracking-[.16em] text-emerald-400">Controle financeiro</p><p id="pageTitle" class="brand text-sm font-bold text-white sm:text-base">Dashboard</p></div>
                 </div>
-                <div>
-                    <div class="flex justify-between text-xs text-gray-400 mb-1">
-                        <span id="textoTetoGastos">Teto ideal de gastos: R$ 0,00</span>
-                        <span id="percUsoTeto">0% usado</span>
-                    </div>
-                    <div class="w-full bg-gray-800 rounded-full h-2.5 overflow-hidden">
-                        <div id="barraOrcamento" class="bg-emerald-500 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
-                    </div>
+                <div class="flex flex-wrap items-center justify-end gap-2">
+                    <label class="sr-only" for="scopeFilter">Visão</label>
+                    <select id="scopeFilter" onchange="refreshData()" class="field !w-auto !py-2 text-xs">
+                        <option value="CONSOLIDADO">Consolidada</option>
+                        <option value="INDIVIDUAL">Minhas Contas</option>
+                        <option value="COMPARTILHADO">Compartilhado</option>
+                    </select>
+                    <button onclick="toggleValues()" class="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:border-slate-500" aria-label="Ocultar ou mostrar valores"><span id="eyeIcon">◉</span></button>
+                    <span id="userBadge" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-300">Carregando…</span>
+                    <button id="quickIncome" onclick="openTransactionModal('RECEITA')" class="hidden rounded-lg border border-emerald-700/70 bg-emerald-950/50 px-3 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-900/60">+ Nova Receita</button>
+                    <button id="quickExpense" onclick="openTransactionModal('DESPESA')" class="hidden rounded-lg bg-emerald-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-300">+ Nova Despesa</button>
+                    <form action="/logout" method="POST"><button class="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:border-rose-500/60 hover:text-rose-300">Sair</button></form>
                 </div>
             </div>
+        </header>
 
-            <div class="card p-5 flex flex-col justify-between space-y-3">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-medium text-gray-400 uppercase tracking-wider">Meta Principal</p>
-                        <p id="tituloMetaPrincipal" class="text-lg font-bold text-white mt-1">Reserva de Emergência</p>
-                    </div>
-                    <div class="text-right">
-                        <p class="text-xs text-gray-400">Economia Mensal Alvo</p>
-                        <p id="kpiEconomiaAlvo" class="text-sm font-semibold text-cyan-400">R$ 0,00 / mês</p>
-                    </div>
+        <main class="mx-auto max-w-[1500px] space-y-6 px-4 py-6 pb-28 sm:px-7">
+            <div id="roleBanner" class="hidden rounded-xl border border-indigo-500/20 bg-indigo-950/30 px-4 py-3 text-xs text-indigo-200">
+                Acesso de consulta: você pode visualizar dados próprios e compartilhados, classificar perguntas da IA e usar o simulador. Alterações financeiras são restritas ao ADMIN.
+            </div>
+
+            <section id="section-dashboard" class="space-y-6">
+                <div class="flex flex-wrap items-end justify-between gap-3">
+                    <div><p class="text-xs font-medium uppercase tracking-[.16em] text-slate-500">Visão do período</p><h1 class="mt-1 text-2xl font-extrabold text-white sm:text-3xl">Seu dinheiro, com clareza.</h1></div>
+                    <p id="dashboardPeriod" class="text-xs text-slate-500"></p>
                 </div>
-                <div>
-                    <div class="flex justify-between text-xs text-gray-400 mb-1">
-                        <span id="textoProgressoMeta">R$ 0,00 guardados de R$ 0,00</span>
-                        <span id="percMetaPrincipal" class="font-semibold text-cyan-400">0%</span>
-                    </div>
-                    <div class="w-full bg-gray-800 rounded-full h-2.5 overflow-hidden">
-                        <div id="barraMeta" class="bg-cyan-500 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Linha 2: 4 Cards de KPIs -->
-        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="card p-5">
-                <p class="text-xs font-medium text-gray-400 uppercase tracking-wider">Total Gasto no Mês</p>
-                <p id="kpiTotal" class="text-2xl sm:text-3xl font-bold text-white mt-2">R$ 0,00</p>
-                <p id="kpiQtdTotal" class="text-xs text-gray-400 mt-2">0 transações registradas</p>
-            </div>
-
-            <div class="card p-5 border-l-4 border-l-emerald-500">
-                <p class="text-xs font-medium text-gray-400 uppercase tracking-wider">Compras Necessárias</p>
-                <p id="kpiNecessario" class="text-2xl sm:text-3xl font-bold text-emerald-400 mt-2">R$ 0,00</p>
-                <p id="kpiPercNecessario" class="text-xs text-gray-400 mt-2">0% do orçamento</p>
-            </div>
-
-            <div class="card p-5 border-l-4 border-l-amber-500">
-                <p class="text-xs font-medium text-gray-400 uppercase tracking-wider">Vontade Própria / Impulso</p>
-                <p id="kpiVontade" class="text-2xl sm:text-3xl font-bold text-amber-400 mt-2">R$ 0,00</p>
-                <p id="kpiPercVontade" class="text-xs text-gray-400 mt-2">0% do orçamento</p>
-            </div>
-
-            <div class="card p-5 border-l-4 border-l-purple-500">
-                <p class="text-xs font-medium text-gray-400 uppercase tracking-wider">Pendências da IA</p>
-                <p id="kpiPendentes" class="text-2xl sm:text-3xl font-bold text-purple-400 mt-2">0</p>
-                <p class="text-xs text-gray-400 mt-2">Aguardando resposta do casal</p>
-            </div>
-        </section>
-
-        <!-- Linha 3: Gráficos Analíticos -->
-        <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div class="card p-5 lg:col-span-1 flex flex-col">
-                <h2 class="text-sm font-semibold text-white mb-4">Gastos por Categoria</h2>
-                <div class="relative flex-1 min-h-[240px] flex items-center justify-center">
-                    <canvas id="chartCategorias"></canvas>
-                </div>
-            </div>
-
-            <div class="card p-5 lg:col-span-1 flex flex-col">
-                <h2 class="text-sm font-semibold text-white mb-4">Comportamento: Necessidade vs. Vontade</h2>
-                <div class="relative flex-1 min-h-[240px] flex items-center justify-center">
-                    <canvas id="chartComportamento"></canvas>
-                </div>
-            </div>
-
-            <div class="card p-5 lg:col-span-1 flex flex-col">
-                <h2 class="text-sm font-semibold text-white mb-4">Gastos por Instituição (Open Finance)</h2>
-                <div class="relative flex-1 min-h-[240px] flex items-center justify-center">
-                    <canvas id="chartBancos"></canvas>
-                </div>
-            </div>
-        </section>
-
-        <!-- Linha 4: Pendências da IA + Extrato -->
-        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div class="card p-5 lg:col-span-5 flex flex-col">
-                <div class="flex items-center justify-between mb-4">
-                    <div>
-                        <h2 class="text-base font-semibold text-white">🤖 Perguntas do Agente IA</h2>
-                        <p class="text-xs text-gray-400">Classifique as compras recentes para treinar a IA</p>
-                    </div>
-                    <span id="badgePendentes" class="bg-purple-500/20 text-purple-300 text-xs font-bold px-2.5 py-1 rounded-full">0</span>
-                </div>
-                <div id="listaPendentes" class="space-y-3 overflow-y-auto max-h-[420px] pr-1 scrollbar-thin"></div>
-            </div>
-
-            <div class="card p-5 lg:col-span-7 flex flex-col">
-                <div class="flex items-center justify-between mb-4">
-                    <div>
-                        <h2 class="text-base font-semibold text-white">Extrato Consolidado</h2>
-                        <p class="text-xs text-gray-400">Histórico sincronizado e auditado</p>
-                    </div>
-                </div>
-                <div class="overflow-x-auto scrollbar-thin">
-                    <table class="w-full text-left border-collapse">
-                        <thead>
-                            <tr class="border-b border-gray-800 text-xs text-gray-400 uppercase">
-                                <th class="py-3 px-2">Descrição</th>
-                                <th class="py-3 px-2">Categoria</th>
-                                <th class="py-3 px-2">Banco</th>
-                                <th class="py-3 px-2 text-right">Valor</th>
-                                <th class="py-3 px-2">Status</th>
-                                <th class="py-3 px-2">Por</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tabelaTransacoes" class="divide-y divide-gray-800/70 text-sm"></tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
-    </main>
-
-    <!-- Janela Flutuante de Chat com a IA -->
-    <div class="fixed bottom-4 right-4 z-40 w-[calc(100vw-2rem)] sm:w-96">
-        <div class="card shadow-2xl border border-emerald-500/30 overflow-hidden flex flex-col">
-            <button onclick="toggleChat()" class="bg-gradient-to-r from-emerald-900/90 to-gray-900 px-4 py-3 flex items-center justify-between w-full text-left border-b border-gray-800">
-                <div class="flex items-center gap-2.5">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <div>
-                        <p class="text-sm font-semibold text-white">Chat Financeiro IA</p>
-                        <p class="text-[11px] text-emerald-300">Conectado ao Gemini & suas metas</p>
-                    </div>
-                </div>
-                <span id="chatToggleIcon" class="text-gray-300 text-sm font-bold">▼</span>
-            </button>
-
-            <div id="chatBody" class="flex flex-col h-96 bg-[#0d1322]">
-                <div id="chatMensagens" class="flex-1 p-4 space-y-3 overflow-y-auto text-sm scrollbar-thin">
-                    <div class="bg-gray-800/90 text-gray-200 p-3 rounded-xl rounded-tl-none text-xs leading-relaxed">
-                        Olá! Agora já enxergo sua renda, metas e gastos do mês. Pergunte algo como: <em>"Como está nosso mês em relação à meta?"</em> ou <em>"Quanto podemos poupar cortando impulsos?"</em>
+                <div class="surface overflow-hidden">
+                    <div class="grid gap-0 md:grid-cols-2 xl:grid-cols-4">
+                        <div class="bg-gradient-to-br from-emerald-950/80 to-[#101827] p-5 md:col-span-2 xl:col-span-1">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-emerald-200/70">Saldo consolidado</p>
+                            <p id="totalBalance" class="mt-3 text-3xl font-extrabold tracking-tight text-white">R$ 0,00</p>
+                            <p class="mt-2 text-[11px] text-emerald-100/50">Contas visíveis nesta visão</p>
+                        </div>
+                        <div class="border-t border-slate-800 p-5 md:border-l md:border-t-0">
+                            <p class="text-xs text-slate-500">Entradas no mês</p><p id="totalIncome" class="mt-3 text-xl font-bold text-emerald-300">R$ 0,00</p><p class="mt-2 text-[11px] text-slate-600">Receitas pagas</p>
+                        </div>
+                        <div class="border-t border-slate-800 p-5 md:border-l md:border-t-0">
+                            <p class="text-xs text-slate-500">Saídas no mês</p><p id="totalExpense" class="mt-3 text-xl font-bold text-rose-300">R$ 0,00</p><p class="mt-2 text-[11px] text-slate-600">Despesas pagas</p>
+                        </div>
+                        <div class="border-t border-slate-800 p-5 md:border-l md:border-t-0">
+                            <p class="text-xs text-slate-500">Balanço do mês</p><p id="monthBalance" class="mt-3 text-xl font-bold text-white">R$ 0,00</p><p class="mt-2 text-[11px] text-slate-600">Entradas menos saídas</p>
+                        </div>
                     </div>
                 </div>
 
-                <div class="px-3 py-2 flex gap-1.5 overflow-x-auto border-t border-gray-800/80 scrollbar-thin">
-                    <button onclick="enviarPerguntaRapida('Como foi nosso mês até agora em relação à nossa renda e meta de economia?')" class="whitespace-nowrap text-[11px] bg-gray-800 hover:bg-gray-700 text-gray-300 px-2.5 py-1 rounded-full transition">
-                        📊 Diagnóstico do mês
-                    </button>
-                    <button onclick="enviarPerguntaRapida('Analise nossas compras por vontade própria e diga quanto economizaríamos se guardássemos esse valor.')" class="whitespace-nowrap text-[11px] bg-gray-800 hover:bg-gray-700 text-gray-300 px-2.5 py-1 rounded-full transition">
-                        💡 Impulsos & Economia
-                    </button>
-                    <button onclick="enviarPerguntaRapida('Quanto falta para atingirmos nossa meta principal e quanto você recomenda guardar este mês?')" class="whitespace-nowrap text-[11px] bg-gray-800 hover:bg-gray-700 text-gray-300 px-2.5 py-1 rounded-full transition">
-                        🎯 Plano de Meta
-                    </button>
+                <div class="grid gap-5 xl:grid-cols-12">
+                    <article class="surface p-5 xl:col-span-7">
+                        <div class="mb-4 flex items-center justify-between"><div><h2 class="font-bold text-white">Pontos de atenção</h2><p class="mt-1 text-xs text-slate-500">Pendências que podem precisar de uma ação</p></div><span id="attentionCount" class="rounded-full bg-amber-400/10 px-2.5 py-1 text-xs font-bold text-amber-300">0</span></div>
+                        <div id="attentionList" class="max-h-[390px] space-y-3 overflow-y-auto pr-1 scrollbar-thin"></div>
+                    </article>
+                    <article class="surface p-5 xl:col-span-5">
+                        <div class="mb-4"><h2 class="font-bold text-white">Saldos por conta</h2><p class="mt-1 text-xs text-slate-500">Contas e cartões da visão selecionada</p></div>
+                        <div id="dashboardAccounts" class="space-y-3"></div>
+                        <button onclick="showSection('accounts')" class="mt-4 text-xs font-semibold text-emerald-300 hover:text-emerald-200">Ver todas as contas →</button>
+                    </article>
                 </div>
 
-                <form onsubmit="enviarMensagemChat(event)" class="p-3 border-t border-gray-800 flex gap-2 bg-gray-900">
-                    <input id="inputChat" type="text" placeholder="Pergunte à IA..." required
-                           class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
-                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition">
-                        Enviar
-                    </button>
-                </form>
-            </div>
-        </div>
+                <div class="grid gap-5 lg:grid-cols-2">
+                    <article class="surface p-5"><div class="mb-4"><h2 class="font-bold text-white">Gastos por categoria</h2><p class="mt-1 text-xs text-slate-500">Despesas pagas no mês</p></div><div class="h-64"><canvas id="categoryChart"></canvas></div></article>
+                    <article class="surface p-5"><div class="mb-4"><h2 class="font-bold text-white">Necessidade vs. vontade</h2><p class="mt-1 text-xs text-slate-500">Classificação das despesas do mês</p></div><div class="h-64"><canvas id="behaviorChart"></canvas></div></article>
+                </div>
+                <article class="surface flex flex-wrap items-center justify-between gap-4 border-emerald-900/70 bg-gradient-to-r from-emerald-950/30 to-[#101827] p-5">
+                    <div><p class="text-xs font-bold uppercase tracking-wider text-emerald-300">Assistente financeiro</p><h2 class="mt-1 font-bold text-white">Quer entender o impacto de uma decisão?</h2><p class="mt-1 text-xs text-slate-400">Converse com a IA usando somente seu contexto financeiro autorizado.</p></div>
+                    <div class="flex flex-1 gap-2 sm:max-w-xl"><input id="dashboardQuestion" class="field text-sm" placeholder="Pergunte sobre seu mês, gastos ou metas"><button onclick="askDashboardQuestion()" class="rounded-xl bg-emerald-400 px-4 text-sm font-bold text-slate-950 hover:bg-emerald-300">Perguntar</button></div>
+                </article>
+            </section>
+
+            <section id="section-accounts" class="hidden space-y-5">
+                <div class="flex flex-wrap items-end justify-between gap-3"><div><p class="text-xs uppercase tracking-[.16em] text-slate-500">Organização financeira</p><h1 class="mt-1 text-2xl font-extrabold text-white">Contas & Cartões</h1></div><p class="text-xs text-slate-500">Titularidade e visibilidade respeitam o escopo selecionado.</p></div>
+                <div id="accountCreatePanel" class="surface hidden p-5">
+                    <h2 class="font-bold text-white">Cadastrar conta ou cartão</h2>
+                    <form id="accountForm" onsubmit="createAccount(event)" class="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-6">
+                        <label class="xl:col-span-2"><span class="field-label">Nome</span><input id="accountName" class="field" required maxlength="80" placeholder="Conta principal"></label>
+                        <label class="xl:col-span-2"><span class="field-label">Instituição</span><input id="accountInstitution" class="field" maxlength="80" placeholder="Banco ou instituição"></label>
+                        <label><span class="field-label">Tipo</span><select id="accountType" class="field"><option value="CONTA_CORRENTE">Conta corrente</option><option value="CARTAO_CREDITO">Cartão de crédito</option><option value="CARTEIRA">Carteira</option></select></label>
+                        <label><span class="field-label">Saldo atual (R$)</span><input id="accountBalance" class="field" type="number" step="0.01" value="0" required></label>
+                        <label id="creditLimitField" class="hidden"><span class="field-label">Limite do cartão (R$)</span><input id="creditLimit" class="field" type="number" step="0.01" min="0"></label>
+                        <label class="flex items-center gap-2 self-end pb-3 text-xs text-slate-300"><input id="accountShared" type="checkbox" class="accent-emerald-400"> Compartilhada</label>
+                        <div class="flex items-end"><button class="rounded-xl bg-emerald-400 px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-emerald-300">Salvar conta</button></div>
+                    </form>
+                </div>
+                <div id="accountsList" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"></div>
+            </section>
+
+            <section id="section-transactions" class="hidden space-y-5">
+                <div class="flex flex-wrap items-end justify-between gap-3"><div><p class="text-xs uppercase tracking-[.16em] text-slate-500">Movimentações</p><h1 class="mt-1 text-2xl font-extrabold text-white">Receitas & Despesas</h1></div>                <div id="transactionQuickActions" class="hidden flex gap-2"><button onclick="openTransactionModal('RECEITA')" class="rounded-lg border border-emerald-700 px-3 py-2 text-xs font-bold text-emerald-300">+ Receita</button><button onclick="openTransactionModal('DESPESA')" class="rounded-lg bg-emerald-400 px-3 py-2 text-xs font-bold text-slate-950">+ Despesa</button></div></div>
+                <div class="surface p-4">
+                    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                        <label><span class="field-label">Buscar</span><input id="transactionSearch" oninput="renderTransactions()" class="field" placeholder="Descrição, categoria ou banco"></label>
+                        <label><span class="field-label">Tipo</span><select id="transactionTypeFilter" onchange="renderTransactions()" class="field"><option value="">Todos</option><option value="RECEITA">Receita</option><option value="DESPESA">Despesa</option></select></label>
+                        <label><span class="field-label">Status</span><select id="transactionStatusFilter" onchange="renderTransactions()" class="field"><option value="">Todos</option><option value="PAGO">Pago</option><option value="PENDENTE">Pendente</option><option value="ATRASADO">Atrasado</option></select></label>
+                        <label><span class="field-label">Classificação IA</span><select id="transactionClassFilter" onchange="renderTransactions()" class="field"><option value="">Todas</option><option value="NECESSARIO">Necessário</option><option value="VONTADE_PROPRIA">Vontade própria</option><option value="PENDENTE">Aguardando IA</option></select></label>
+                    </div>
+                </div>
+                <div class="surface overflow-hidden">
+                    <div class="overflow-x-auto scrollbar-thin">
+                        <table class="w-full min-w-[850px] text-left text-sm">
+                            <thead class="border-b border-slate-800 bg-slate-900/50 text-[10px] uppercase tracking-wider text-slate-500"><tr><th class="px-4 py-3">Descrição</th><th class="px-4 py-3">Categoria / Conta</th><th class="px-4 py-3">Tipo</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Classificação IA</th><th class="px-4 py-3 text-right">Valor</th></tr></thead>
+                            <tbody id="transactionRows" class="divide-y divide-slate-800/70"></tbody>
+                        </table>
+                    </div>
+                    <p id="transactionEmpty" class="hidden py-12 text-center text-sm text-slate-500">Nenhuma movimentação corresponde aos filtros.</p>
+                </div>
+            </section>
+
+            <section id="section-simulator" class="hidden space-y-5">
+                <div><p class="text-xs uppercase tracking-[.16em] text-slate-500">Decisões conscientes</p><h1 class="mt-1 text-2xl font-extrabold text-white">Simulador de Compras</h1><p class="mt-2 max-w-3xl text-sm text-slate-400">Compare o financiamento pela Tabela Price, uma entrada de 20% do valor total e a compra adiada com poupança mensal. Os cálculos são feitos pelo backend.</p></div>
+                <div class="surface p-5">
+                    <form id="simulatorForm" onsubmit="runSimulator(event)" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                        <label class="lg:col-span-2"><span class="field-label">O que deseja comprar?</span><input id="simDescription" class="field" required maxlength="150" placeholder="Ex.: eletrodoméstico"></label>
+                        <label><span class="field-label">Valor total (R$)</span><input id="simTotal" class="field" type="number" min="0.01" step="0.01" required></label>
+                        <label><span class="field-label">Entrada (R$)</span><input id="simEntry" class="field" type="number" min="0" step="0.01" value="0" required></label>
+                        <label><span class="field-label">Parcelas</span><input id="simInstallments" class="field" type="number" min="1" max="360" value="12" required></label>
+                        <label><span class="field-label">Juros ao mês (%)</span><input id="simRate" class="field" type="number" min="0" max="100" step="0.0001" value="0" required></label>
+                        <div class="flex items-end"><button id="simulatorSubmit" class="w-full rounded-xl bg-emerald-400 px-4 py-3 text-sm font-bold text-slate-950 hover:bg-emerald-300">Comparar cenários</button></div>
+                    </form>
+                </div>
+                <div id="simulationResult" class="hidden space-y-4">
+                    <div id="scenarioCards" class="grid gap-4 xl:grid-cols-3"></div>
+                    <article class="surface border-emerald-900/60 p-5"><p class="text-xs font-bold uppercase tracking-wider text-emerald-300">Parecer consultivo da IA</p><p id="simulationOpinion" class="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-slate-200"></p><p class="mt-3 text-[10px] text-slate-500">Os valores e percentuais apresentados são calculados pelo sistema; a IA fornece somente contexto consultivo.</p></article>
+                </div>
+            </section>
+
+            <section id="section-budget" class="hidden space-y-5">
+                <div><p class="text-xs uppercase tracking-[.16em] text-slate-500">Planejamento familiar</p><h1 class="mt-1 text-2xl font-extrabold text-white">Metas & Orçamento</h1></div>
+                <div class="grid gap-5 xl:grid-cols-5">
+                    <article class="surface p-5 xl:col-span-2"><p class="text-xs font-bold uppercase tracking-wider text-emerald-300">Meta principal</p><h2 id="budgetGoalName" class="mt-2 text-xl font-bold text-white">Carregando…</h2><p id="budgetGoalProgress" class="mt-2 text-sm text-slate-400"></p><div class="mt-4 h-2 overflow-hidden rounded-full bg-slate-800"><div id="budgetGoalBar" class="h-full rounded-full bg-emerald-400" style="width:0%"></div></div><p id="budgetGoalTarget" class="mt-2 text-xs text-slate-500"></p></article>
+                    <form id="profileForm" onsubmit="saveProfile(event)" class="surface grid gap-4 p-5 sm:grid-cols-2 xl:col-span-3">
+                        <label><span class="field-label">Renda líquida mensal (R$)</span><input id="profileIncome" class="field profile-edit" type="number" min="0" step="0.01" required></label>
+                        <label><span class="field-label">Gastos fixos previstos (R$)</span><input id="profileFixed" class="field profile-edit" type="number" min="0" step="0.01" required></label>
+                        <label><span class="field-label">Meta de economia mensal (R$)</span><input id="profileMonthlyGoal" class="field profile-edit" type="number" min="0" step="0.01" required></label>
+                        <label><span class="field-label">Nome da meta</span><input id="profileGoalName" class="field profile-edit" required maxlength="100"></label>
+                        <label><span class="field-label">Valor já guardado (R$)</span><input id="profileSaved" class="field profile-edit" type="number" min="0" step="0.01" required></label>
+                        <label><span class="field-label">Objetivo total (R$)</span><input id="profileTarget" class="field profile-edit" type="number" min="0.01" step="0.01" required></label>
+                        <p id="profileReadOnly" class="hidden text-xs text-slate-500 sm:col-span-2">Seu perfil é somente leitura. Alterações estão restritas ao ADMIN.</p>
+                        <div id="profileSaveRow" class="hidden sm:col-span-2"><button class="rounded-xl bg-emerald-400 px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-emerald-300">Salvar orçamento</button></div>
+                    </form>
+                </div>
+            </section>
+        </main>
     </div>
 
-    <!-- Modal Simular Nova Compra -->
-    <div id="modalCompra" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="card max-w-md w-full p-6 space-y-4">
-            <div class="flex items-center justify-between">
-                <h3 class="text-base font-bold text-white">Simular Nova Transação Bancária</h3>
-                <button onclick="fecharModalCompra()" class="text-gray-400 hover:text-white">✕</button>
-            </div>
-            <form onsubmit="salvarNovaCompra(event)" class="space-y-3">
-                <div>
-                    <label class="block text-xs text-gray-400 mb-1">Descrição / Estabelecimento</label>
-                    <input id="novaDescricao" type="text" placeholder="Ex: Burger King Shopping" required
-                           class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs text-gray-400 mb-1">Valor (R$)</label>
-                        <input id="novoValor" type="number" step="0.01" placeholder="65.90" required
-                               class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
-                    </div>
-                    <div>
-                        <label class="block text-xs text-gray-400 mb-1">Banco</label>
-                        <select id="novoBanco" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
-                            <option value="Nubank">Nubank</option>
-                            <option value="Itaú">Itaú</option>
-                            <option value="Inter">Inter</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="pt-2 flex justify-end gap-2">
-                    <button type="button" onclick="fecharModalCompra()" class="px-4 py-2 text-xs text-gray-300 hover:text-white">Cancelar</button>
-                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-4 py-2 rounded-lg">
-                        Registrar & Analisar com IA
-                    </button>
-                </div>
+    <div id="transactionModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+        <div class="surface max-h-[95vh] w-full max-w-2xl overflow-y-auto p-5 sm:p-6">
+            <div class="flex items-start justify-between"><div><p class="text-xs uppercase tracking-wider text-emerald-300">Nova movimentação</p><h2 id="transactionModalTitle" class="mt-1 text-lg font-bold text-white">Nova despesa</h2></div><button onclick="closeTransactionModal()" class="rounded-lg px-2 text-xl text-slate-500 hover:text-white" aria-label="Fechar">×</button></div>
+            <form id="transactionForm" onsubmit="saveTransaction(event)" class="mt-5 grid gap-4 sm:grid-cols-2">
+                <input id="transactionType" type="hidden" value="DESPESA">
+                <label class="sm:col-span-2"><span class="field-label">Descrição</span><input id="transactionDescription" class="field" required maxlength="120"></label>
+                <label><span class="field-label">Valor (R$)</span><input id="transactionAmount" class="field" type="number" min="0.01" step="0.01" required></label>
+                <label><span class="field-label">Conta associada (opcional)</span><select id="transactionAccount" class="field"><option value="">Sem conta</option></select></label>
+                <label><span class="field-label">Status</span><select id="transactionStatus" class="field"><option value="PAGO">Pago</option><option value="PENDENTE">Pendente</option><option value="ATRASADO">Atrasado</option></select></label>
+                <label><span class="field-label">Vencimento</span><input id="transactionDueDate" class="field" type="date"></label>
+                <label><span class="field-label">Parcela atual (opcional)</span><input id="transactionCurrentInstallment" class="field" type="number" min="1"></label>
+                <label><span class="field-label">Total de parcelas (opcional)</span><input id="transactionTotalInstallments" class="field" type="number" min="1"></label>
+                <label class="flex items-center gap-2 self-end pb-3 text-xs text-slate-300"><input id="transactionShared" type="checkbox" class="accent-emerald-400"> Compartilhar no orçamento familiar</label>
+                <div class="flex justify-end gap-2 sm:col-span-2"><button type="button" onclick="closeTransactionModal()" class="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-300">Cancelar</button><button class="rounded-lg bg-emerald-400 px-4 py-2 text-sm font-bold text-slate-950">Salvar movimentação</button></div>
             </form>
         </div>
     </div>
 
-    <!-- Modal Configurar Renda & Metas -->
-    <div id="modalPerfil" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="card max-w-md w-full p-6 space-y-4">
-            <div class="flex items-center justify-between">
-                <h3 class="text-base font-bold text-white">⚙️ Configurar Renda & Metas</h3>
-                <button onclick="fecharModalPerfil()" class="text-gray-400 hover:text-white">✕</button>
-            </div>
-            <form onsubmit="salvarPerfilFinanceiro(event)" class="space-y-3">
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs text-gray-400 mb-1">Renda Líquida Mensal (R$)</label>
-                        <input id="cfgRenda" type="number" step="0.01" required class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
-                    </div>
-                    <div>
-                        <label class="block text-xs text-gray-400 mb-1">Gastos Fixos Previstos (R$)</label>
-                        <input id="cfgFixos" type="number" step="0.01" required class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-xs text-gray-400 mb-1">Meta de Economia por Mês (R$)</label>
-                    <input id="cfgEconomiaMensal" type="number" step="0.01" required class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
-                </div>
-                <div>
-                    <label class="block text-xs text-gray-400 mb-1">Nome da Meta Principal</label>
-                    <input id="cfgNomeMeta" type="text" required class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs text-gray-400 mb-1">Já Guardado (R$)</label>
-                        <input id="cfgAtualMeta" type="number" step="0.01" required class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
-                    </div>
-                    <div>
-                        <label class="block text-xs text-gray-400 mb-1">Objetivo Total (R$)</label>
-                        <input id="cfgAlvoMeta" type="number" step="0.01" required class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
-                    </div>
-                </div>
-                <div class="pt-2 flex justify-end gap-2">
-                    <button type="button" onclick="fecharModalPerfil()" class="px-4 py-2 text-xs text-gray-300 hover:text-white">Cancelar</button>
-                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-4 py-2 rounded-lg">
-                        Salvar Perfil
-                    </button>
-                </div>
-            </form>
+    <div class="fixed bottom-4 right-4 z-40">
+        <div id="chatPanel" class="surface mb-3 hidden w-[min(92vw,390px)] overflow-hidden shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-800 bg-[#111c2c] px-4 py-3"><div><p class="text-sm font-bold text-white">Assistente financeiro</p><p class="text-[10px] text-emerald-300">Contexto autorizado e isolado</p></div><button onclick="toggleChat()" class="text-slate-500 hover:text-white" aria-label="Fechar chat">×</button></div>
+            <div id="chatMessages" class="flex h-72 flex-col gap-3 overflow-y-auto p-4 text-xs scrollbar-thin"><p class="max-w-[90%] self-start rounded-xl rounded-tl-sm bg-slate-800 p-3 leading-relaxed text-slate-200">Olá! Posso ajudar a interpretar o resumo e as metas disponíveis nesta visão.</p></div>
+            <form onsubmit="sendChat(event)" class="flex gap-2 border-t border-slate-800 bg-[#0c1421] p-3"><input id="chatInput" class="field !py-2 text-xs" placeholder="Pergunte à IA…" required><button class="rounded-lg bg-emerald-400 px-3 text-xs font-bold text-slate-950">Enviar</button></form>
         </div>
+        <button onclick="toggleChat()" class="ml-auto flex items-center gap-2 rounded-full bg-emerald-400 px-4 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-emerald-950/50 hover:bg-emerald-300"><span>✦</span> Pergunte à IA</button>
     </div>
 
     <script>
-        let chartCategoriasInstance = null;
-        let chartComportamentoInstance = null;
-        let chartBancosInstance = null;
-        let chatAberto = true;
-        let perfilAtual = null;
-        let usuarioLogado = null;
+        const state = {
+            user: null, summary: null, accounts: [], transactions: [], profile: null,
+            charts: {}, valuesHidden: false, section: 'dashboard', lastSimulation: null
+        };
+        const sectionTitles = {
+            dashboard: 'Dashboard', accounts: 'Contas & Cartões',
+            transactions: 'Receitas & Despesas', simulator: 'Simulador de Compras',
+            budget: 'Metas & Orçamento'
+        };
+        let toastTimer;
 
-        const formatarBRL = (valor) => Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, character => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[character]);
+        }
 
-        async function carregarUsuarioLogado() {
-            const res = await fetch('/api/me');
-            if (!res.ok) {
+        function money(value) {
+            if (state.valuesHidden) return 'R$ ••••••';
+            return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function notify(message, error = false) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.toggle('border-rose-500/40', error);
+            toast.classList.toggle('bg-rose-950/90', error);
+            toast.classList.toggle('text-rose-100', error);
+            toast.classList.toggle('border-emerald-500/30', !error);
+            toast.classList.toggle('bg-[#10231f]', !error);
+            toast.classList.toggle('text-emerald-100', !error);
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.add('hidden'), 4200);
+        }
+
+        async function api(url, options = {}) {
+            const headers = { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) };
+            const response = await fetch(url, { ...options, headers });
+            if (response.status === 401) {
                 window.location.href = '/login.html';
-                return;
+                throw new Error('Sua sessão expirou.');
             }
-            usuarioLogado = await res.json();
+            const contentType = response.headers.get('content-type') || '';
+            const body = contentType.includes('json') ? await response.json() : null;
+            if (!response.ok) {
+                throw new Error(body?.detail || body?.message || `A solicitação falhou (${response.status}).`);
+            }
+            return body;
+        }
 
-            const badge = document.getElementById('badgeUsuarioLogado');
-            badge.innerHTML = `${usuarioLogado.nome} <span class="text-emerald-400">(${usuarioLogado.perfil})</span>`;
+        function currentScope() {
+            return document.getElementById('scopeFilter').value;
+        }
 
-            const banner = document.getElementById('bannerCecilia');
-            const btnSimular = document.getElementById('btnSimularCompra');
-            const btnConfig = document.getElementById('btnConfigPerfil');
+        async function initialize() {
+            try {
+                state.user = await api('/api/me');
+                const admin = state.user.perfil === 'ADMIN';
+                document.getElementById('userBadge').textContent = `${state.user.nome} · ${state.user.perfil}`;
+                document.getElementById('roleBanner').classList.toggle('hidden', admin);
+                ['quickIncome', 'quickExpense', 'transactionQuickActions', 'accountCreatePanel', 'profileSaveRow']
+                    .forEach(id => document.getElementById(id).classList.toggle('hidden', !admin));
+                document.getElementById('profileReadOnly').classList.toggle('hidden', admin);
+                document.querySelectorAll('.profile-edit').forEach(input => input.disabled = !admin);
+                document.getElementById('transactionType').value = 'DESPESA';
+                await refreshData();
+            } catch (error) {
+                if (window.location.pathname !== '/login.html') notify(error.message, true);
+            }
+        }
 
-            if (usuarioLogado.perfil === 'ADMIN') {
-                banner.classList.add('hidden');
-                btnSimular.classList.remove('hidden');
-                btnConfig.classList.remove('hidden');
+        async function refreshData() {
+            const scope = encodeURIComponent(currentScope());
+            try {
+                const [summary, accounts, transactions, profile] = await Promise.all([
+                    api(`/api/dashboard/resumo?escopo=${scope}`),
+                    api(`/api/contas?escopo=${scope}`),
+                    api(`/api/transacoes?escopo=${scope}`),
+                    api('/api/perfil-financeiro')
+                ]);
+                state.summary = summary;
+                state.accounts = accounts;
+                state.transactions = transactions.sort((a, b) => new Date(b.dataTransacao || 0) - new Date(a.dataTransacao || 0));
+                state.profile = profile;
+                renderAll();
+            } catch (error) {
+                notify(error.message || 'Não foi possível carregar os dados.', true);
+            }
+        }
+
+        function renderAll() {
+            renderDashboard();
+            renderAccounts();
+            renderTransactions();
+            renderProfile();
+            populateAccountSelect();
+        }
+
+        function renderDashboard() {
+            const summary = state.summary;
+            if (!summary) return;
+            document.getElementById('totalBalance').textContent = money(summary.saldoTotalContas);
+            document.getElementById('totalIncome').textContent = money(summary.totalEntradasMes);
+            document.getElementById('totalExpense').textContent = money(summary.totalSaidasMes);
+            const monthBalance = document.getElementById('monthBalance');
+            monthBalance.textContent = money(summary.balancoMes);
+            monthBalance.className = `mt-3 text-xl font-bold ${Number(summary.balancoMes) >= 0 ? 'text-emerald-300' : 'text-rose-300'}`;
+            document.getElementById('dashboardPeriod').textContent = new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+
+            const attention = summary.pontosDeAtencao || [];
+            document.getElementById('attentionCount').textContent = attention.length;
+            const attentionList = document.getElementById('attentionList');
+            if (!attention.length) {
+                attentionList.innerHTML = '<div class="rounded-xl border border-emerald-900/50 bg-emerald-950/20 p-5 text-sm text-emerald-200">Tudo em dia. Nenhum ponto de atenção nesta visão.</div>';
             } else {
-                banner.classList.remove('hidden');
-                btnSimular.classList.add('hidden');
-                btnConfig.classList.add('hidden');
+                attentionList.innerHTML = attention.map(point => {
+                    const isAi = point.tipo === 'IA_PENDENTE';
+                    const title = isAi ? 'Aguardando classificação da IA' : (point.status === 'ATRASADO' ? 'Despesa atrasada' : 'Despesa pendente');
+                    const style = point.status === 'ATRASADO' ? 'border-rose-900/60 bg-rose-950/20' : isAi ? 'border-violet-900/60 bg-violet-950/20' : 'border-amber-900/60 bg-amber-950/20';
+                    const actions = isAi
+                        ? `<div class="mt-3 flex gap-2"><button onclick="answerTransaction(${Number(point.transacaoId)},'NECESSARIO')" class="rounded-lg bg-emerald-500/15 px-3 py-2 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/30">Necessário</button><button onclick="answerTransaction(${Number(point.transacaoId)},'VONTADE_PROPRIA')" class="rounded-lg bg-amber-500/15 px-3 py-2 text-[11px] font-semibold text-amber-300 hover:bg-amber-500/30">Vontade própria</button></div>`
+                        : '';
+                    return `<article class="rounded-xl border ${style} p-4"><div class="flex items-start justify-between gap-3"><div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">${title}</p><p class="mt-1 text-sm font-semibold text-white">${escapeHtml(point.descricao)}</p><p class="mt-1 text-[11px] text-slate-500">${point.dataVencimento ? `Vencimento ${new Date(`${point.dataVencimento}T00:00:00`).toLocaleDateString('pt-BR')}` : (point.perguntaIa ? escapeHtml(point.perguntaIa) : 'Revise esta movimentação.')}</p></div><span class="whitespace-nowrap text-sm font-bold text-slate-200">${money(point.valor)}</span></div>${actions}</article>`;
+                }).join('');
             }
+            renderDashboardAccounts(summary.saldosPorConta || []);
+            renderCharts(summary.gastosPorCategoria || {}, summary.gastosPorComportamento || {});
         }
 
-        async function carregarDashboard() {
-            const [resTransacoes, resPerfil] = await Promise.all([
-                fetch('/api/transacoes'),
-                fetch('/api/perfil-financeiro')
-            ]);
-
-            const transacoes = await resTransacoes.json();
-            perfilAtual = await resPerfil.json();
-
-            transacoes.sort((a, b) => b.id - a.id);
-
-            let total = 0, necessario = 0, vontade = 0, qtdPendentes = 0;
-            const porCategoria = {};
-            const porBanco = {};
-
-            transacoes.forEach(t => {
-                const v = Number(t.valor);
-                total += v;
-                if (t.classificacao === 'NECESSARIO') necessario += v;
-                else if (t.classificacao === 'VONTADE_PROPRIA') vontade += v;
-                else qtdPendentes++;
-
-                const cat = t.categoria || 'Outros';
-                porCategoria[cat] = (porCategoria[cat] || 0) + v;
-
-                const banco = t.bancoOrigem || 'Outros';
-                porBanco[banco] = (porBanco[banco] || 0) + v;
-            });
-
-            // Atualizar Orçamento & Metas
-            const renda = Number(perfilAtual.rendaMensalLiquida || 0);
-            const metaMensal = Number(perfilAtual.metaEconomiaMensal || 0);
-            const tetoIdeal = Math.max(0, renda - metaMensal);
-            const saldoLivre = renda - total;
-            const percTeto = tetoIdeal > 0 ? Math.min(100, (total / tetoIdeal) * 100) : 0;
-
-            document.getElementById('kpiRendaLiquida').innerText = formatarBRL(renda);
-            document.getElementById('kpiSaldoLivre').innerText = formatarBRL(saldoLivre);
-            document.getElementById('kpiSaldoLivre').className = `text-2xl font-bold mt-1 ${saldoLivre >= 0 ? 'text-emerald-400' : 'text-red-400'}`;
-            document.getElementById('textoTetoGastos').innerText = `Teto ideal (após poupar ${formatarBRL(metaMensal)}): ${formatarBRL(tetoIdeal)}`;
-            document.getElementById('percUsoTeto').innerText = `${percTeto.toFixed(0)}% do teto usado`;
-
-            const barraOrc = document.getElementById('barraOrcamento');
-            barraOrc.style.width = `${percTeto}%`;
-            barraOrc.className = `h-2.5 rounded-full transition-all duration-500 ${percTeto > 90 ? 'bg-red-500' : percTeto > 70 ? 'bg-amber-500' : 'bg-emerald-500'}`;
-
-            const atualMeta = Number(perfilAtual.valorAtualGuardado || 0);
-            const alvoMeta = Number(perfilAtual.valorAlvoMeta || 1);
-            const percMeta = Math.min(100, (atualMeta / alvoMeta) * 100);
-
-            document.getElementById('tituloMetaPrincipal').innerText = perfilAtual.nomeMetaPrincipal || 'Meta Principal';
-            document.getElementById('kpiEconomiaAlvo').innerText = `${formatarBRL(metaMensal)} / mês`;
-            document.getElementById('textoProgressoMeta').innerText = `${formatarBRL(atualMeta)} guardados de ${formatarBRL(alvoMeta)}`;
-            document.getElementById('percMetaPrincipal').innerText = `${percMeta.toFixed(1)}%`;
-            document.getElementById('barraMeta').style.width = `${percMeta}%`;
-
-            // Atualizar KPIs
-            document.getElementById('kpiTotal').innerText = formatarBRL(total);
-            document.getElementById('kpiQtdTotal').innerText = `${transacoes.length} transações no mês`;
-            document.getElementById('kpiNecessario').innerText = formatarBRL(necessario);
-            document.getElementById('kpiPercNecessario').innerText = total > 0 ? `${((necessario / total) * 100).toFixed(1)}% do total` : '0%';
-            document.getElementById('kpiVontade').innerText = formatarBRL(vontade);
-            document.getElementById('kpiPercVontade').innerText = total > 0 ? `${((vontade / total) * 100).toFixed(1)}% do total` : '0%';
-            document.getElementById('kpiPendentes').innerText = qtdPendentes;
-            document.getElementById('badgePendentes').innerText = qtdPendentes;
-
-            renderizarPendentes(transacoes.filter(t => t.classificacao === 'PENDENTE'));
-            renderizarTabela(transacoes);
-            renderizarGraficos(porCategoria, necessario, vontade, total - necessario - vontade, porBanco);
-        }
-
-        function renderizarPendentes(pendentes) {
-            const container = document.getElementById('listaPendentes');
-            if (pendentes.length === 0) {
-                container.innerHTML = `<div class="text-center py-8 text-xs text-gray-500">🎉 Nenhuma compra pendente! Tudo classificado.</div>`;
+        function renderDashboardAccounts(accounts) {
+            const container = document.getElementById('dashboardAccounts');
+            if (!accounts.length) {
+                container.innerHTML = '<p class="rounded-xl bg-slate-900/60 p-4 text-xs text-slate-500">Nenhuma conta nesta visão.</p>';
                 return;
             }
-            container.innerHTML = pendentes.map(t => `
-                <div class="bg-gray-900/90 border border-gray-800 rounded-xl p-4 space-y-3">
-                    <div class="flex items-start justify-between gap-2">
-                        <div>
-                            <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-gray-800 text-gray-300">${t.bancoOrigem} • ${t.categoria || 'Geral'}</span>
-                            <h3 class="text-sm font-semibold text-white mt-1">${t.descricao}</h3>
-                        </div>
-                        <span class="text-sm font-bold text-purple-300">${formatarBRL(t.valor)}</span>
-                    </div>
-                    <p class="text-xs text-gray-300 bg-purple-950/30 border border-purple-500/20 rounded-lg p-2.5">
-                        "${t.perguntaIa || 'Esta compra foi necessária ou vontade própria?'}"
-                    </p>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button onclick="responderCompra(${t.id}, 'NECESSARIO')" class="bg-emerald-600/20 hover:bg-emerald-600 border border-emerald-500/40 text-emerald-300 hover:text-white text-xs font-medium py-2 rounded-lg transition">
-                            ✅ Necessário
-                        </button>
-                        <button onclick="responderCompra(${t.id}, 'VONTADE_PROPRIA')" class="bg-amber-600/20 hover:bg-amber-600 border border-amber-500/40 text-amber-300 hover:text-white text-xs font-medium py-2 rounded-lg transition">
-                            🛍️ Vontade Própria
-                        </button>
-                    </div>
-                </div>
-            `).join('');
+            container.innerHTML = accounts.map(account => `
+                <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/50 p-3">
+                    <div class="flex min-w-0 items-center gap-3"><span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-slate-800 text-sm text-emerald-300">${account.tipo === 'CARTAO_CREDITO' ? '▤' : '▣'}</span><div class="min-w-0"><p class="truncate text-sm font-semibold text-white">${escapeHtml(account.nome)}</p><p class="truncate text-[11px] text-slate-500">${escapeHtml(account.instituicao || account.tipo)} · ${account.compartilhada ? 'Compartilhada' : 'Individual'}</p></div></div>
+                    <p class="whitespace-nowrap text-sm font-bold ${Number(account.saldoAtual) < 0 ? 'text-rose-300' : 'text-slate-200'}">${money(account.saldoAtual)}</p>
+                </div>`).join('');
         }
 
-        function renderizarTabela(transacoes) {
-            const tbody = document.getElementById('tabelaTransacoes');
-            tbody.innerHTML = transacoes.map(t => {
-                let badge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-purple-500/20 text-purple-300">Pendente</span>`;
-                if (t.classificacao === 'NECESSARIO') {
-                    badge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/20 text-emerald-300">Necessário</span>`;
-                } else if (t.classificacao === 'VONTADE_PROPRIA') {
-                    badge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/20 text-amber-300">Vontade Própria</span>`;
-                }
-                return `
-                    <tr class="hover:bg-gray-800/40 transition">
-                        <td class="py-3 px-2 font-medium text-white">${t.descricao}</td>
-                        <td class="py-3 px-2 text-xs text-gray-400">${t.categoria || 'Outros'}</td>
-                        <td class="py-3 px-2 text-xs text-gray-400">${t.bancoOrigem}</td>
-                        <td class="py-3 px-2 text-right font-semibold text-gray-200">${formatarBRL(t.valor)}</td>
-                        <td class="py-3 px-2">${badge}</td>
-                        <td class="py-3 px-2 text-xs text-gray-400">${t.respondidoPor ? t.respondidoPor.nome : '-'}</td>
-                    </tr>
-                `;
+        function renderAccounts() {
+            const container = document.getElementById('accountsList');
+            if (!state.accounts.length) {
+                container.innerHTML = '<div class="surface p-8 text-center text-sm text-slate-500 sm:col-span-2 xl:col-span-3">Nenhuma conta disponível nesta visão.</div>';
+                return;
+            }
+            container.innerHTML = state.accounts.map(account => `
+                <article class="surface relative overflow-hidden p-5">
+                    <div class="absolute right-0 top-0 h-20 w-20 rounded-bl-full bg-emerald-400/5"></div>
+                    <div class="relative flex items-start justify-between gap-3"><div><span class="rounded-full border border-slate-700 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">${escapeHtml(account.tipo.replaceAll('_', ' '))}</span><h2 class="mt-3 text-base font-bold text-white">${escapeHtml(account.nome)}</h2><p class="mt-1 text-xs text-slate-500">${escapeHtml(account.instituicao || 'Instituição não informada')}</p></div><span class="rounded-lg ${account.compartilhada ? 'bg-emerald-500/10 text-emerald-300' : 'bg-slate-800 text-slate-400'} px-2 py-1 text-[10px] font-semibold">${account.compartilhada ? 'Familiar' : 'Individual'}</span></div>
+                    <div class="relative mt-6 border-t border-slate-800 pt-4"><p class="text-[10px] uppercase tracking-wider text-slate-500">${account.tipo === 'CARTAO_CREDITO' ? 'Saldo / fatura atual' : 'Saldo atual'}</p><p class="mt-1 text-2xl font-extrabold ${Number(account.saldoAtual) < 0 ? 'text-rose-300' : 'text-white'}">${money(account.saldoAtual)}</p>${account.limiteCartao != null ? `<p class="mt-2 text-xs text-slate-500">Limite ${money(account.limiteCartao)}</p>` : ''}</div>
+                </article>`).join('');
+        }
+
+        function renderTransactions() {
+            const body = document.getElementById('transactionRows');
+            if (!body) return;
+            const search = (document.getElementById('transactionSearch')?.value || '').trim().toLowerCase();
+            const type = document.getElementById('transactionTypeFilter')?.value || '';
+            const status = document.getElementById('transactionStatusFilter')?.value || '';
+            const classification = document.getElementById('transactionClassFilter')?.value || '';
+            const rows = state.transactions.filter(transaction => {
+                const text = `${transaction.descricao || ''} ${transaction.categoria || ''} ${transaction.bancoOrigem || ''}`.toLowerCase();
+                return (!search || text.includes(search))
+                    && (!type || transaction.tipo === type)
+                    && (!status || transaction.status === status)
+                    && (!classification || transaction.classificacao === classification);
+            });
+            document.getElementById('transactionEmpty').classList.toggle('hidden', rows.length > 0);
+            body.innerHTML = rows.map(transaction => {
+                const statusColors = { PAGO: 'text-emerald-300 bg-emerald-500/10', PENDENTE: 'text-amber-300 bg-amber-500/10', ATRASADO: 'text-rose-300 bg-rose-500/10' };
+                const classNames = { NECESSARIO: 'Necessário', VONTADE_PROPRIA: 'Vontade própria', PENDENTE: 'Aguardando IA' };
+                const typeColor = transaction.tipo === 'RECEITA' ? 'text-emerald-300' : 'text-slate-300';
+                return `<tr class="hover:bg-slate-900/60"><td class="px-4 py-4"><p class="font-semibold text-white">${escapeHtml(transaction.descricao)}</p><p class="mt-1 text-[10px] text-slate-600">${transaction.dataTransacao ? new Date(transaction.dataTransacao).toLocaleDateString('pt-BR') : ''}${transaction.totalParcelas ? ` · Parcela ${transaction.parcelaAtual || '—'}/${transaction.totalParcelas}` : ''}</p></td><td class="px-4 py-4"><p class="text-xs text-slate-300">${escapeHtml(transaction.categoria || 'Outros')}</p><p class="mt-1 text-[10px] text-slate-600">${escapeHtml(transaction.conta?.nome || transaction.bancoOrigem || 'Sem conta')}</p></td><td class="px-4 py-4 text-xs font-semibold ${typeColor}">${transaction.tipo === 'RECEITA' ? 'Receita' : 'Despesa'}</td><td class="px-4 py-4"><span class="rounded-full px-2 py-1 text-[10px] font-semibold ${statusColors[transaction.status] || 'bg-slate-800 text-slate-300'}">${transaction.status || 'PAGO'}</span></td><td class="px-4 py-4 text-xs text-slate-400">${classNames[transaction.classificacao] || '—'}</td><td class="px-4 py-4 text-right text-sm font-bold ${transaction.tipo === 'RECEITA' ? 'text-emerald-300' : 'text-slate-200'}">${transaction.tipo === 'RECEITA' ? '+' : '−'} ${money(transaction.valor)}</td></tr>`;
             }).join('');
         }
 
-        function renderizarGraficos(porCategoria, necessario, vontade, pendente, porBanco) {
-            const cores = ['#10b981', '#3b82f6', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4'];
-
-            if (chartCategoriasInstance) chartCategoriasInstance.destroy();
-            chartCategoriasInstance = new Chart(document.getElementById('chartCategorias'), {
+        function renderCharts(categories, behavior) {
+            if (!window.Chart) return;
+            const colors = ['#34d399', '#60a5fa', '#fbbf24', '#a78bfa', '#fb7185', '#22d3ee', '#94a3b8'];
+            const categoryValues = Object.values(categories).map(value => state.valuesHidden ? 0 : value);
+            const behaviorValues = Object.values(behavior).map(value => state.valuesHidden ? 0 : value);
+            Object.values(state.charts).forEach(chart => chart?.destroy());
+            state.charts = {};
+            state.charts.category = new Chart(document.getElementById('categoryChart'), {
                 type: 'doughnut',
-                data: { labels: Object.keys(porCategoria), datasets: [{ data: Object.values(porCategoria), backgroundColor: cores, borderWidth: 0 }] },
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#9ca3af', font: { size: 11 } } } } }
+                data: { labels: Object.keys(categories), datasets: [{ data: categoryValues, backgroundColor: colors, borderWidth: 0 }] },
+                options: { maintainAspectRatio: false, plugins: { tooltip: { enabled: !state.valuesHidden }, legend: { position: 'bottom', labels: { color: '#94a3b8', padding: 18 } } } }
             });
-
-            if (chartComportamentoInstance) chartComportamentoInstance.destroy();
-            chartComportamentoInstance = new Chart(document.getElementById('chartComportamento'), {
+            const labels = { NECESSARIO: 'Necessário', VONTADE_PROPRIA: 'Vontade própria', PENDENTE: 'Aguardando IA' };
+            state.charts.behavior = new Chart(document.getElementById('behaviorChart'), {
                 type: 'bar',
-                data: {
-                    labels: ['Necessário', 'Vontade Própria', 'Pendente'],
-                    datasets: [{ label: 'Valor (R$)', data: [necessario, vontade, pendente], backgroundColor: ['#10b981', '#f59e0b', '#8b5cf6'], borderRadius: 6 }]
-                },
-                options: {
-                    responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
-                    scales: {
-                        y: { ticks: { color: '#9ca3af', font: { size: 11 } }, grid: { color: '#1f2937' } },
-                        x: { ticks: { color: '#9ca3af', font: { size: 11 } }, grid: { display: false } }
-                    }
-                }
-            });
-
-            if (chartBancosInstance) chartBancosInstance.destroy();
-            chartBancosInstance = new Chart(document.getElementById('chartBancos'), {
-                type: 'pie',
-                data: { labels: Object.keys(porBanco), datasets: [{ data: Object.values(porBanco), backgroundColor: ['#8b5cf6', '#f97316', '#06b6d4'], borderWidth: 0 }] },
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#9ca3af', font: { size: 11 } } } } }
+                data: { labels: Object.keys(behavior).map(key => labels[key] || key), datasets: [{ data: behaviorValues, backgroundColor: ['#34d399', '#fbbf24', '#a78bfa'], borderRadius: 8, maxBarThickness: 54 }] },
+                options: { maintainAspectRatio: false, plugins: { tooltip: { enabled: !state.valuesHidden }, legend: { display: false } }, scales: { x: { ticks: { color: '#94a3b8' }, grid: { display: false } }, y: { ticks: { color: '#94a3b8' }, grid: { color: '#202c3d' } } } }
             });
         }
 
-        async function responderCompra(transacaoId, resposta) {
-            await fetch(`/api/transacoes/${transacaoId}/responder`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ resposta })
+        function renderProfile() {
+            const profile = state.profile;
+            if (!profile) return;
+            const numericProfileFields = [
+                ['profileIncome', profile.rendaMensalLiquida],
+                ['profileFixed', profile.gastosFixosPrevistos],
+                ['profileMonthlyGoal', profile.metaEconomiaMensal],
+                ['profileSaved', profile.valorAtualGuardado],
+                ['profileTarget', profile.valorAlvoMeta]
+            ];
+            numericProfileFields.forEach(([id, value]) => {
+                const input = document.getElementById(id);
+                input.type = state.valuesHidden ? 'password' : 'number';
+                input.value = value ?? 0;
             });
-            carregarDashboard();
+            document.getElementById('profileGoalName').value = profile.nomeMetaPrincipal ?? '';
+            const current = Number(profile.valorAtualGuardado || 0);
+            const target = Number(profile.valorAlvoMeta || 0);
+            const percent = target > 0 ? Math.min(100, current / target * 100) : 0;
+            document.getElementById('budgetGoalName').textContent = profile.nomeMetaPrincipal || 'Meta principal';
+            document.getElementById('budgetGoalProgress').textContent = `${money(current)} acumulados`;
+            document.getElementById('budgetGoalTarget').textContent = `Objetivo ${money(target)} · ${percent.toFixed(1)}% concluído`;
+            document.getElementById('budgetGoalBar').style.width = `${percent}%`;
         }
 
-        function abrirModalCompra() { document.getElementById('modalCompra').classList.remove('hidden'); }
-        function fecharModalCompra() { document.getElementById('modalCompra').classList.add('hidden'); }
-
-        async function salvarNovaCompra(e) {
-            e.preventDefault();
-            const descricao = document.getElementById('novaDescricao').value;
-            const valor = parseFloat(document.getElementById('novoValor').value);
-            const bancoOrigem = document.getElementById('novoBanco').value;
-
-            await fetch('/api/transacoes', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ descricao, valor, bancoOrigem })
-            });
-
-            document.getElementById('novaDescricao').value = '';
-            document.getElementById('novoValor').value = '';
-            fecharModalCompra();
-            carregarDashboard();
+        function populateAccountSelect() {
+            const select = document.getElementById('transactionAccount');
+            const selected = select.value;
+            select.innerHTML = '<option value="">Sem conta</option>' + state.accounts.map(account =>
+                `<option value="${Number(account.id)}">${escapeHtml(account.nome)} · ${escapeHtml(account.instituicao || account.tipo)}${account.compartilhada ? ' · compartilhada' : ''}</option>`
+            ).join('');
+            if (state.accounts.some(account => String(account.id) === selected)) select.value = selected;
         }
 
-        function abrirModalPerfil() {
-            if (perfilAtual) {
-                document.getElementById('cfgRenda').value = perfilAtual.rendaMensalLiquida;
-                document.getElementById('cfgFixos').value = perfilAtual.gastosFixosPrevistos;
-                document.getElementById('cfgEconomiaMensal').value = perfilAtual.metaEconomiaMensal;
-                document.getElementById('cfgNomeMeta').value = perfilAtual.nomeMetaPrincipal;
-                document.getElementById('cfgAtualMeta').value = perfilAtual.valorAtualGuardado;
-                document.getElementById('cfgAlvoMeta').value = perfilAtual.valorAlvoMeta;
-            }
-            document.getElementById('modalPerfil').classList.remove('hidden');
-        }
-        function fecharModalPerfil() { document.getElementById('modalPerfil').classList.add('hidden'); }
-
-        async function salvarPerfilFinanceiro(e) {
-            e.preventDefault();
-            const payload = {
-                rendaMensalLiquida: parseFloat(document.getElementById('cfgRenda').value),
-                gastosFixosPrevistos: parseFloat(document.getElementById('cfgFixos').value),
-                metaEconomiaMensal: parseFloat(document.getElementById('cfgEconomiaMensal').value),
-                nomeMetaPrincipal: document.getElementById('cfgNomeMeta').value,
-                valorAtualGuardado: parseFloat(document.getElementById('cfgAtualMeta').value),
-                valorAlvoMeta: parseFloat(document.getElementById('cfgAlvoMeta').value)
-            };
-            await fetch('/api/perfil-financeiro', {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
+        function showSection(name) {
+            state.section = name;
+            Object.keys(sectionTitles).forEach(section => {
+                document.getElementById(`section-${section}`).classList.toggle('hidden', section !== name);
+                document.querySelector(`[data-section="${section}"]`).classList.toggle('active', section === name);
             });
-            fecharModalPerfil();
-            carregarDashboard();
+            document.getElementById('pageTitle').textContent = sectionTitles[name];
+            toggleSidebar(false);
+            if (name === 'dashboard' && state.summary) renderDashboard();
+            if (name === 'transactions') renderTransactions();
+        }
+
+        function toggleSidebar(open) {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('open', open);
+            document.getElementById('mobileOverlay').classList.toggle('show', open);
+        }
+
+        function toggleValues() {
+            state.valuesHidden = !state.valuesHidden;
+            document.getElementById('eyeIcon').textContent = state.valuesHidden ? '◎' : '◉';
+            renderAll();
+        }
+
+        function openTransactionModal(type) {
+            document.getElementById('transactionForm').reset();
+            document.getElementById('transactionType').value = type;
+            document.getElementById('transactionModalTitle').textContent = type === 'RECEITA' ? 'Nova receita' : 'Nova despesa';
+            document.getElementById('transactionModal').classList.remove('hidden');
+            document.getElementById('transactionModal').classList.add('flex');
+            populateAccountSelect();
+        }
+
+        function closeTransactionModal() {
+            document.getElementById('transactionModal').classList.add('hidden');
+            document.getElementById('transactionModal').classList.remove('flex');
+        }
+
+        async function saveTransaction(event) {
+            event.preventDefault();
+            const currentInstallment = document.getElementById('transactionCurrentInstallment').value;
+            const totalInstallments = document.getElementById('transactionTotalInstallments').value;
+            try {
+                await api('/api/transacoes', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        descricao: document.getElementById('transactionDescription').value,
+                        valor: Number(document.getElementById('transactionAmount').value),
+                        tipo: document.getElementById('transactionType').value,
+                        status: document.getElementById('transactionStatus').value,
+                        contaId: document.getElementById('transactionAccount').value ? Number(document.getElementById('transactionAccount').value) : null,
+                        dataVencimento: document.getElementById('transactionDueDate').value || null,
+                        parcelaAtual: currentInstallment ? Number(currentInstallment) : null,
+                        totalParcelas: totalInstallments ? Number(totalInstallments) : null,
+                        compartilhada: document.getElementById('transactionShared').checked
+                    })
+                });
+                closeTransactionModal();
+                notify('Movimentação registrada.');
+                await refreshData();
+            } catch (error) { notify(error.message, true); }
+        }
+
+        async function answerTransaction(id, classification) {
+            try {
+                await api(`/api/transacoes/${id}/responder`, {
+                    method: 'POST', body: JSON.stringify({ resposta: classification })
+                });
+                notify('Classificação registrada.');
+                await refreshData();
+            } catch (error) { notify(error.message, true); }
+        }
+
+        document.getElementById('accountType').addEventListener('change', event => {
+            document.getElementById('creditLimitField').classList.toggle('hidden', event.target.value !== 'CARTAO_CREDITO');
+            document.getElementById('creditLimit').required = event.target.value === 'CARTAO_CREDITO';
+        });
+
+        async function createAccount(event) {
+            event.preventDefault();
+            try {
+                await api('/api/contas', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        nome: document.getElementById('accountName').value,
+                        instituicao: document.getElementById('accountInstitution').value,
+                        tipo: document.getElementById('accountType').value,
+                        saldoAtual: Number(document.getElementById('accountBalance').value),
+                        limiteCartao: document.getElementById('creditLimit').value ? Number(document.getElementById('creditLimit').value) : null,
+                        compartilhada: document.getElementById('accountShared').checked
+                    })
+                });
+                event.target.reset();
+                document.getElementById('creditLimitField').classList.add('hidden');
+                document.getElementById('creditLimit').required = false;
+                notify('Conta cadastrada.');
+                await refreshData();
+            } catch (error) { notify(error.message, true); }
+        }
+
+        async function runSimulator(event) {
+            event.preventDefault();
+            const button = document.getElementById('simulatorSubmit');
+            button.disabled = true;
+            button.textContent = 'Calculando…';
+            try {
+                const result = await api('/api/simulador', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        descricao: document.getElementById('simDescription').value,
+                        valorTotal: Number(document.getElementById('simTotal').value),
+                        valorEntrada: Number(document.getElementById('simEntry').value),
+                        numeroParcelas: Number(document.getElementById('simInstallments').value),
+                        taxaJurosMensal: Number(document.getElementById('simRate').value)
+                    })
+                });
+                state.lastSimulation = result;
+                renderSimulation(result);
+            } catch (error) { notify(error.message, true); }
+            finally { button.disabled = false; button.textContent = 'Comparar cenários'; }
+        }
+
+        function renderSimulation(result) {
+            const scenarios = [
+                { key: 'cenarioAtual', label: 'Cenário atual', accent: 'border-emerald-500/40' },
+                { key: 'cenarioEntrada20', label: 'Entrada de 20%', accent: 'border-blue-500/40' },
+                { key: 'cenarioCompraAdiada', label: 'Compra adiada', accent: 'border-violet-500/40' }
+            ];
+            document.getElementById('scenarioCards').innerHTML = scenarios.map(({ key, label, accent }) => {
+                const scenario = result[key];
+                const isDeferred = key === 'cenarioCompraAdiada';
+                const interestDelta = Number(scenario.economiaJurosVsAtual || 0);
+                const deltaLabel = interestDelta >= 0 ? 'Economia de juros vs. atual' : 'Juros adicionais vs. atual';
+                return `<article class="surface border-t-2 ${accent} p-5"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">${label}</p><h2 class="mt-2 text-base font-bold text-white">${escapeHtml(scenario.nome)}</h2><p class="mt-4 text-2xl font-extrabold text-emerald-300">${money(scenario.valorParcela)}<span class="ml-1 text-xs font-medium text-slate-500">/ mês</span></p><div class="mt-5 space-y-3 border-t border-slate-800 pt-4 text-xs"><div class="flex justify-between gap-2"><span class="text-slate-500">${isDeferred ? 'Prazo para comprar' : 'Valor de entrada'}</span><strong class="text-slate-200">${isDeferred ? `${scenario.mesesParaCompra} meses` : money(scenario.valorEntrada)}</strong></div><div class="flex justify-between gap-2"><span class="text-slate-500">Total pago</span><strong class="text-slate-200">${money(scenario.totalPago)}</strong></div><div class="flex justify-between gap-2"><span class="text-slate-500">Juros totais</span><strong class="${Number(scenario.jurosTotais) > 0 ? 'text-amber-300' : 'text-emerald-300'}">${money(scenario.jurosTotais)}</strong></div><div class="flex justify-between gap-2"><span class="text-slate-500">${deltaLabel}</span><strong class="${interestDelta >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${money(Math.abs(interestDelta))}</strong></div><div class="flex justify-between gap-2"><span class="text-slate-500">Renda comprometida</span><strong class="text-slate-200">${Number(scenario.percentualComprometimentoRenda).toLocaleString('pt-BR')}%</strong></div></div></article>`;
+            }).join('');
+            document.getElementById('simulationOpinion').textContent = result.parecerIa || 'Parecer indisponível.';
+            document.getElementById('simulationResult').classList.remove('hidden');
+            document.getElementById('simulationResult').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        async function saveProfile(event) {
+            event.preventDefault();
+            try {
+                await api('/api/perfil-financeiro', {
+                    method: 'PUT',
+                    body: JSON.stringify({
+                        rendaMensalLiquida: Number(document.getElementById('profileIncome').value),
+                        gastosFixosPrevistos: Number(document.getElementById('profileFixed').value),
+                        metaEconomiaMensal: Number(document.getElementById('profileMonthlyGoal').value),
+                        nomeMetaPrincipal: document.getElementById('profileGoalName').value,
+                        valorAtualGuardado: Number(document.getElementById('profileSaved').value),
+                        valorAlvoMeta: Number(document.getElementById('profileTarget').value)
+                    })
+                });
+                notify('Orçamento atualizado.');
+                await refreshData();
+            } catch (error) { notify(error.message, true); }
+        }
+
+        function askDashboardQuestion() {
+            const input = document.getElementById('dashboardQuestion');
+            if (!input.value.trim()) return;
+            document.getElementById('chatPanel').classList.remove('hidden');
+            document.getElementById('chatInput').value = input.value.trim();
+            input.value = '';
+            sendChat(new Event('submit'));
         }
 
         function toggleChat() {
-            chatAberto = !chatAberto;
-            document.getElementById('chatBody').classList.toggle('hidden', !chatAberto);
-            document.getElementById('chatToggleIcon').innerText = chatAberto ? '▼' : '▲';
-        }
-
-        function enviarPerguntaRapida(texto) {
-            document.getElementById('inputChat').value = texto;
-            enviarMensagemChat(new Event('submit'));
-        }
-
-        async function enviarMensagemChat(e) {
-            e.preventDefault();
-            const input = document.getElementById('inputChat');
-            const texto = input.value.trim();
-            if (!texto) return;
-
-            const box = document.getElementById('chatMensagens');
-            box.innerHTML += `<div class="flex justify-end"><div class="bg-emerald-600 text-white p-3 rounded-xl rounded-tr-none text-xs max-w-[85%]">${texto}</div></div>`;
-            input.value = '';
-            box.scrollTop = box.scrollHeight;
-
-            const loadingId = 'loading-' + Date.now();
-            box.innerHTML += `<div id="${loadingId}" class="text-xs text-gray-400 italic">Analisando seu orçamento e metas...</div>`;
-            box.scrollTop = box.scrollHeight;
-
-            try {
-                const res = await fetch('/api/chat', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ mensagem: texto })
-                });
-                const data = await res.json();
-                document.getElementById(loadingId).remove();
-
-                const formatado = data.resposta.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
-                box.innerHTML += `<div class="bg-gray-800/90 text-gray-200 p-3 rounded-xl rounded-tl-none text-xs leading-relaxed max-w-[90%]">${formatado}</div>`;
-            } catch (err) {
-                document.getElementById(loadingId).innerText = 'Erro ao conectar com o servidor.';
+            document.getElementById('chatPanel').classList.toggle('hidden');
+            if (!document.getElementById('chatPanel').classList.contains('hidden')) {
+                document.getElementById('chatInput').focus();
             }
-            box.scrollTop = box.scrollHeight;
         }
 
-        carregarUsuarioLogado().then(() => carregarDashboard());
+        function appendChatMessage(text, fromUser) {
+            const message = document.createElement('p');
+            message.className = fromUser
+                ? 'max-w-[90%] self-end rounded-xl rounded-tr-sm bg-emerald-500/20 p-3 leading-relaxed text-emerald-100 whitespace-pre-wrap'
+                : 'max-w-[90%] self-start rounded-xl rounded-tl-sm bg-slate-800 p-3 leading-relaxed text-slate-200 whitespace-pre-wrap';
+            message.textContent = text;
+            const list = document.getElementById('chatMessages');
+            list.appendChild(message);
+            list.scrollTop = list.scrollHeight;
+            return message;
+        }
+
+        async function sendChat(event) {
+            event.preventDefault();
+            const input = document.getElementById('chatInput');
+            const question = input.value.trim();
+            if (!question) return;
+            input.value = '';
+            appendChatMessage(question, true);
+            const loading = appendChatMessage('Analisando os dados desta visão…', false);
+            try {
+                const result = await api('/api/chat', {
+                    method: 'POST', body: JSON.stringify({ mensagem: question })
+                });
+                loading.textContent = result.resposta || 'Não foi possível gerar uma resposta.';
+            } catch (error) {
+                loading.textContent = error.message || 'Falha ao consultar o assistente.';
+            }
+        }
+
+        initialize();
     </script>
 </body>
 </html>

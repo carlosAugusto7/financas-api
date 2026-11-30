@@ -42,6 +42,7 @@ public class SecurityConfig {
                 .requestMatchers("/login.html", "/login", "/error").permitAll()
                 // Bloqueios exclusivos do ADMIN (Carlos) no backend:
                 .requestMatchers(HttpMethod.POST, "/api/transacoes").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.POST, "/api/contas").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/perfil-financeiro").hasRole("ADMIN")
                 .requestMatchers("/h2-console/**").hasRole("ADMIN")
                 // Demais rotas exigem apenas estar autenticado (Carlos ou Cecília):
