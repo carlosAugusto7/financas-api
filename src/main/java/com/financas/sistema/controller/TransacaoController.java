@@ -1,10 +1,8 @@
 package com.financas.sistema.controller;
 
 import com.financas.sistema.domain.model.Transacao;
-import com.financas.sistema.domain.model.Usuario;
 import com.financas.sistema.dto.RespostaIaDTO;
 import com.financas.sistema.dto.TransacaoRequestDTO;
-import com.financas.sistema.repository.UsuarioRepository;
 import com.financas.sistema.service.TransacaoService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -17,46 +15,41 @@ import java.util.List;
 public class TransacaoController {
 
     private final TransacaoService transacaoService;
-    private final UsuarioRepository usuarioRepository;
 
-    // 1. Injeção do UsuarioRepository no construtor
-    public TransacaoController(TransacaoService transacaoService, UsuarioRepository usuarioRepository) {
+    public TransacaoController(TransacaoService transacaoService) {
         this.transacaoService = transacaoService;
-        this.usuarioRepository = usuarioRepository;
     }
 
     @PostMapping
-    public ResponseEntity<Transacao> criarTransacao(@RequestBody TransacaoRequestDTO dto) {
+    public ResponseEntity<Transacao> criarTransacao(
+            @RequestBody TransacaoRequestDTO dto, Authentication authentication) {
         Transacao novaTransacao = transacaoService.registrarNovaTransacao(
                 dto.descricao(),
                 dto.valor(),
-                dto.bancoOrigem()
+                dto.bancoOrigem(),
+                authentication.getName()
         );
         return ResponseEntity.ok(novaTransacao);
     }
 
     @GetMapping
-    public ResponseEntity<List<Transacao>> listarTodas() {
-        return ResponseEntity.ok(transacaoService.listarTodas());
+    public ResponseEntity<List<Transacao>> listarTodas(Authentication authentication) {
+        return ResponseEntity.ok(transacaoService.listarTodas(authentication.getName()));
     }
 
     @GetMapping("/pendentes")
-    public ResponseEntity<List<Transacao>> listarPendentes() {
-        return ResponseEntity.ok(transacaoService.listarPendentes());
+    public ResponseEntity<List<Transacao>> listarPendentes(Authentication authentication) {
+        return ResponseEntity.ok(transacaoService.listarPendentes(authentication.getName()));
     }
 
-    // 2. Busca o usuário autenticado pela sessão (Authentication) e usa o ID real dele
     @PostMapping("/{id}/responder")
     public ResponseEntity<Transacao> responderPergunta(
             @PathVariable Long id,
             @RequestBody RespostaIaDTO dto,
             Authentication authentication) {
-        Usuario usuarioLogado = usuarioRepository.findByEmail(authentication.getName())
-                .orElseThrow(() -> new RuntimeException("Usuário logado não encontrado"));
-
         Transacao transacaoAtualizada = transacaoService.responderPerguntaIa(
                 id,
-                usuarioLogado.getId(),
+                authentication.getName(),
                 dto.resposta()
         );
         return ResponseEntity.ok(transacaoAtualizada);

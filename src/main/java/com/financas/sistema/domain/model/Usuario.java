@@ -1,6 +1,7 @@
 package com.financas.sistema.domain.model;
 
 import com.financas.sistema.domain.enums.PerfilUsuario;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -21,6 +22,7 @@ public class Usuario {
     private String nome;
 
     @Column(nullable = false)
+    @JsonIgnore
     private String senha;
 
     @Enumerated(EnumType.STRING)

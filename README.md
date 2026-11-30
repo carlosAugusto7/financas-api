@@ -129,12 +129,12 @@ Como o sistema poderá processar informações financeiras pessoais, segurança 
 
 ## 👥 Controle de usuários
 
-O sistema será desenvolvido considerando mais de uma conta de acesso, mas mantendo um único proprietário das informações financeiras.
+O sistema considera mais de uma conta de acesso. Cada transação e perfil financeiro tem um usuário titular; registros só ficam visíveis a esse titular, exceto os explicitamente marcados como compartilhados para o orçamento familiar.
 
 A estrutura inicialmente planejada contempla:
 
-- **Administrador:** proprietário dos dados financeiros, responsável pelas integrações bancárias e configurações administrativas.
-- **Usuário autorizado:** poderá acessar o assistente, consultar informações financeiras e interagir com a inteligência artificial, respeitando as permissões definidas pelo administrador.
+- **Administrador:** responsável pelas configurações administrativas e pelo acesso permitido às informações próprias ou compartilhadas.
+- **Usuário autorizado:** poderá acessar as próprias informações, além dos registros compartilhados, e interagir com a inteligência artificial usando apenas esse contexto.
 
 As permissões deverão ser verificadas no backend, nunca exclusivamente na interface.
 
@@ -197,6 +197,8 @@ A modelagem deverá contemplar entidades como:
 - Logs de auditoria e eventos de segurança.
 
 A estrutura definitiva será estabelecida durante a implementação.
+
+O perfil `dev` usa H2 e é ativado por padrão. Para usar PostgreSQL, ative o perfil `prod` (`SPRING_PROFILES_ACTIVE=prod`) e configure `DB_URL`, `DB_USER` e `DB_PASS` no ambiente.
 
 ---
 

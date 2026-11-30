@@ -26,7 +26,11 @@ public class TransacaoService {
         this.geminiService = geminiService;
     }
 
-    public Transacao registrarNovaTransacao(String descricao, BigDecimal valor, String bancoOrigem) {
+    public Transacao registrarNovaTransacao(
+            String descricao, BigDecimal valor, String bancoOrigem, String emailTitular) {
+        Usuario titular = usuarioRepository.findByEmail(emailTitular)
+                .orElseThrow(() -> new RuntimeException("Usuário autenticado não encontrado"));
+
         Transacao transacao = new Transacao();
         transacao.setDescricao(descricao);
         transacao.setValor(valor);
@@ -35,16 +39,18 @@ public class TransacaoService {
         transacao.setCategoria(geminiService.detectarCategoria(descricao));
         transacao.setClassificacao(TipoClassificacao.PENDENTE);
         transacao.setPerguntaIa(geminiService.gerarPerguntaCompra(descricao, valor));
+        transacao.setTitular(titular);
 
         return transacaoRepository.save(transacao);
     }
 
-    public Transacao responderPerguntaIa(Long transacaoId, Long usuarioId, TipoClassificacao resposta) {
-        Transacao transacao = transacaoRepository.findById(transacaoId)
-                .orElseThrow(() -> new RuntimeException("Transação não encontrada"));
-
-        Usuario usuario = usuarioRepository.findById(usuarioId)
+    public Transacao responderPerguntaIa(
+            Long transacaoId, String emailUsuario, TipoClassificacao resposta) {
+        Usuario usuario = usuarioRepository.findByEmail(emailUsuario)
                 .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
+
+        Transacao transacao = transacaoRepository.findVisibleById(transacaoId, usuario.getId())
+                .orElseThrow(() -> new RuntimeException("Transação não encontrada"));
 
         transacao.setClassificacao(resposta);
         transacao.setRespondidoPor(usuario);
@@ -52,13 +58,19 @@ public class TransacaoService {
         return transacaoRepository.save(transacao);
     }
 
-    public List<Transacao> listarTodas() {
-        return transacaoRepository.findAll();
+    public List<Transacao> listarTodas(String emailUsuario) {
+        Usuario usuario = buscarUsuario(emailUsuario);
+        return transacaoRepository.findVisibleToTitular(usuario.getId());
     }
 
-    public List<Transacao> listarPendentes() {
-        return transacaoRepository.findAll().stream()
-                .filter(t -> t.getClassificacao() == TipoClassificacao.PENDENTE)
-                .toList();
+    public List<Transacao> listarPendentes(String emailUsuario) {
+        Usuario usuario = buscarUsuario(emailUsuario);
+        return transacaoRepository.findVisibleByClassificacao(
+                usuario.getId(), TipoClassificacao.PENDENTE);
+    }
+
+    private Usuario buscarUsuario(String emailUsuario) {
+        return usuarioRepository.findByEmail(emailUsuario)
+                .orElseThrow(() -> new RuntimeException("Usuário autenticado não encontrado"));
     }
 }

@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.financas.sistema.domain.enums.TipoClassificacao;
 import com.financas.sistema.domain.model.PerfilFinanceiro;
 import com.financas.sistema.domain.model.Transacao;
-import com.financas.sistema.repository.PerfilFinanceiroRepository;
 import com.financas.sistema.service.ai.AiProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
@@ -29,7 +28,6 @@ public class GeminiService implements AiProvider {
     private final RestClient geminiClient;
     private final RestClient groqClient;
     private final ObjectMapper objectMapper;
-    private final PerfilFinanceiroRepository perfilRepository;
 
     @Value("${gemini.api.key:}")
     private String geminiApiKey;
@@ -37,9 +35,7 @@ public class GeminiService implements AiProvider {
     @Value("${groq.api.key:}")
     private String groqApiKey;
 
-    public GeminiService(RestClient.Builder restClientBuilder,
-                         ObjectMapper objectMapper,
-                         PerfilFinanceiroRepository perfilRepository) {
+    public GeminiService(RestClient.Builder restClientBuilder, ObjectMapper objectMapper) {
         SimpleClientHttpRequestFactory fastTimeout = new SimpleClientHttpRequestFactory();
         fastTimeout.setConnectTimeout(3000);
         fastTimeout.setReadTimeout(8000);
@@ -55,7 +51,6 @@ public class GeminiService implements AiProvider {
                 .build();
 
         this.objectMapper = objectMapper;
-        this.perfilRepository = perfilRepository;
     }
 
     private boolean temChaveGemini() {
@@ -317,7 +312,8 @@ public class GeminiService implements AiProvider {
     }
 
     @Override
-    public String conversarSobreFinancas(String mensagemUsuario, List<Transacao> transacoes) {
+    public String conversarSobreFinancas(
+            String mensagemUsuario, List<Transacao> transacoes, PerfilFinanceiro perfil) {
         BigDecimal totalGeral = transacoes.stream().map(Transacao::getValor).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal totalNecessario = transacoes.stream()
                 .filter(t -> t.getClassificacao() == TipoClassificacao.NECESSARIO)
@@ -325,8 +321,6 @@ public class GeminiService implements AiProvider {
         BigDecimal totalVontade = transacoes.stream()
                 .filter(t -> t.getClassificacao() == TipoClassificacao.VONTADE_PROPRIA)
                 .map(Transacao::getValor).reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        PerfilFinanceiro perfil = perfilRepository.findAll().stream().findFirst().orElse(null);
 
         StringBuilder contexto = new StringBuilder();
         if (perfil != null) {

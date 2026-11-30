@@ -18,6 +18,13 @@ public class PerfilFinanceiro {
     private BigDecimal valorAlvoMeta;
     private BigDecimal valorAtualGuardado;
 
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "usuario_titular_id", nullable = false)
+    private Usuario titular;
+
+    @Column(nullable = false)
+    private boolean compartilhada;
+
     public PerfilFinanceiro() {}
 
     public PerfilFinanceiro(Long id, BigDecimal rendaMensalLiquida, BigDecimal gastosFixosPrevistos,
@@ -52,4 +59,10 @@ public class PerfilFinanceiro {
 
     public BigDecimal getValorAtualGuardado() { return valorAtualGuardado; }
     public void setValorAtualGuardado(BigDecimal valorAtualGuardado) { this.valorAtualGuardado = valorAtualGuardado; }
+
+    public Usuario getTitular() { return titular; }
+    public void setTitular(Usuario titular) { this.titular = titular; }
+
+    public boolean isCompartilhada() { return compartilhada; }
+    public void setCompartilhada(boolean compartilhada) { this.compartilhada = compartilhada; }
 }

@@ -36,6 +36,13 @@ public class Transacao {
     @Column(length = 500)
     private String perguntaIa;
 
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "usuario_titular_id", nullable = false)
+    private Usuario titular;
+
+    @Column(nullable = false)
+    private boolean compartilhada;
+
     @ManyToOne
     @JoinColumn(name = "usuario_resposta_id")
     private Usuario respondidoPor;
